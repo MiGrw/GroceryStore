@@ -1,0 +1,443 @@
+using GroceryStore.Data;
+using GroceryStore.Models;
+using GroceryStore.Services;
+using GroceryStore.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+
+namespace GroceryStore.Controllers;
+
+[Authorize(Roles = "Admin")]
+public class AdminController : Controller
+{
+    private readonly AppDbContext _db;
+    private readonly OrderService _orders;
+
+    public AdminController(AppDbContext db, OrderService orders)
+    {
+        _db = db;
+        _orders = orders;
+    }
+
+    public async Task<IActionResult> Index()
+    {
+        var model = new AdminDashboardViewModel
+        {
+            ProductsCount = await _db.Products.CountAsync(),
+            CategoriesCount = await _db.Categories.CountAsync(),
+            OrdersCount = await _db.Orders.CountAsync(),
+            UsersCount = await _db.Users.CountAsync()
+        };
+
+        return View(model);
+    }
+
+    public async Task<IActionResult> Categories()
+    {
+        var categories = await _db.Categories
+            .AsNoTracking()
+            .Include(x => x.Products)
+            .OrderBy(x => x.Name)
+            .ToListAsync();
+
+        return View(categories);
+    }
+
+    [HttpGet]
+    public IActionResult CategoryCreate()
+    {
+        return View(new CategoryFormViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CategoryCreate(CategoryFormViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        _db.Categories.Add(new Category
+        {
+            Name = model.Name.Trim(),
+            Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim()
+        });
+
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "Категория добавлена.";
+        return RedirectToAction(nameof(Categories));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> CategoryEdit(int id)
+    {
+        var category = await _db.Categories.FindAsync(id);
+        if (category == null)
+        {
+            return NotFound();
+        }
+
+        return View(new CategoryFormViewModel
+        {
+            Id = category.Id,
+            Name = category.Name,
+            Description = category.Description
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CategoryEdit(CategoryFormViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var category = await _db.Categories.FindAsync(model.Id);
+        if (category == null)
+        {
+            return NotFound();
+        }
+
+        category.Name = model.Name.Trim();
+        category.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
+
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "Категория обновлена.";
+        return RedirectToAction(nameof(Categories));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CategoryDelete(int id)
+    {
+        var category = await _db.Categories
+            .Include(x => x.Products)
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+        if (category == null)
+        {
+            return NotFound();
+        }
+
+        if (category.Products.Count > 0)
+        {
+            TempData["Error"] = "Нельзя удалить категорию, в которой есть товары.";
+            return RedirectToAction(nameof(Categories));
+        }
+
+        _db.Categories.Remove(category);
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "Категория удалена.";
+        return RedirectToAction(nameof(Categories));
+    }
+
+    public async Task<IActionResult> Products(string? search)
+    {
+        var query = _db.Products
+            .AsNoTracking()
+            .Include(x => x.Category)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(x => x.Name.Contains(term));
+        }
+
+        var products = await query
+            .OrderBy(x => x.Name)
+            .ToListAsync();
+
+        return View(new AdminProductsViewModel
+        {
+            Products = products,
+            Search = search
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ProductCreate()
+    {
+        await FillCategoriesAsync();
+        return View(new ProductFormViewModel
+        {
+            Unit = "шт",
+            IsActive = true
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ProductCreate(ProductFormViewModel model)
+    {
+        var category = await _db.Categories.FindAsync(model.CategoryId);
+        if (category == null)
+        {
+            ModelState.AddModelError(nameof(model.CategoryId), "Категория не найдена.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await FillCategoriesAsync();
+            return View(model);
+        }
+
+        _db.Products.Add(new Product
+        {
+            Name = model.Name.Trim(),
+            Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim(),
+            Price = model.Price,
+            StockQuantity = model.StockQuantity,
+            Unit = model.Unit.Trim(),
+            CategoryId = model.CategoryId,
+            IsActive = model.IsActive,
+            CreatedAt = DateTime.Now
+        });
+
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "Товар добавлен в каталог.";
+        return RedirectToAction(nameof(Products));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ProductEdit(int id)
+    {
+        var product = await _db.Products.FindAsync(id);
+        if (product == null)
+        {
+            return NotFound();
+        }
+
+        await FillCategoriesAsync();
+        return View(new ProductFormViewModel
+        {
+            Id = product.Id,
+            Name = product.Name,
+            Description = product.Description,
+            Price = product.Price,
+            StockQuantity = product.StockQuantity,
+            Unit = product.Unit,
+            CategoryId = product.CategoryId,
+            IsActive = product.IsActive
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ProductEdit(ProductFormViewModel model)
+    {
+        var product = await _db.Products.FindAsync(model.Id);
+        if (product == null)
+        {
+            return NotFound();
+        }
+
+        var category = await _db.Categories.FindAsync(model.CategoryId);
+        if (category == null)
+        {
+            ModelState.AddModelError(nameof(model.CategoryId), "Категория не найдена.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await FillCategoriesAsync();
+            return View(model);
+        }
+
+        product.Name = model.Name.Trim();
+        product.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
+        product.Price = model.Price;
+        product.StockQuantity = model.StockQuantity;
+        product.Unit = model.Unit.Trim();
+        product.CategoryId = model.CategoryId;
+        product.IsActive = model.IsActive;
+
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "Товар обновлён.";
+        return RedirectToAction(nameof(Products));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ProductToggle(int id)
+    {
+        var product = await _db.Products.FindAsync(id);
+        if (product == null)
+        {
+            return NotFound();
+        }
+
+        product.IsActive = !product.IsActive;
+        await _db.SaveChangesAsync();
+        TempData["Success"] = product.IsActive ? "Товар снова в каталоге." : "Товар скрыт из каталога.";
+        return RedirectToAction(nameof(Products));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ProductDelete(int id)
+    {
+        var product = await _db.Products
+            .Include(x => x.OrderItems)
+            .Include(x => x.CartItems)
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+        if (product == null)
+        {
+            return NotFound();
+        }
+
+        if (product.OrderItems.Count > 0 || product.CartItems.Count > 0)
+        {
+            TempData["Error"] = "Товар уже используется в заказах или корзинах. Его можно только скрыть.";
+            return RedirectToAction(nameof(Products));
+        }
+
+        _db.Products.Remove(product);
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "Товар удалён.";
+        return RedirectToAction(nameof(Products));
+    }
+
+    public async Task<IActionResult> Orders(OrderStatus? status)
+    {
+        var query = _db.Orders
+            .AsNoTracking()
+            .Include(x => x.User)
+            .Include(x => x.Payment)
+            .AsQueryable();
+
+        if (status.HasValue)
+        {
+            query = query.Where(x => x.Status == status.Value);
+        }
+
+        var orders = await query
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+
+        return View(new AdminOrdersViewModel
+        {
+            Orders = orders,
+            Status = status
+        });
+    }
+
+    public async Task<IActionResult> OrderDetails(int id)
+    {
+        var order = await _db.Orders
+            .AsNoTracking()
+            .Include(x => x.User)
+            .Include(x => x.Payment)
+            .Include(x => x.Items)
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+        if (order == null)
+        {
+            return NotFound();
+        }
+
+        ViewBag.NextStatuses = OrderStatusFlow.NextStatuses(order.Status);
+        return View(order);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeOrderStatus(int id, OrderStatus status)
+    {
+        var (ok, error) = await _orders.ChangeStatusAsync(id, status);
+        TempData[ok ? "Success" : "Error"] = ok
+            ? $"Статус изменён на «{status.GetDisplayName()}»."
+            : error;
+
+        return RedirectToAction(nameof(OrderDetails), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkPaid(int id)
+    {
+        var (ok, error) = await _orders.MarkPaidAsync(id);
+        TempData[ok ? "Success" : "Error"] = ok ? "Заказ отмечен оплаченным." : error;
+        return RedirectToAction(nameof(OrderDetails), new { id });
+    }
+
+    public async Task<IActionResult> Users(string? search)
+    {
+        var query = _db.Users.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(x => x.Email.Contains(term)
+                || x.LastName.Contains(term)
+                || x.FirstName.Contains(term));
+        }
+
+        var users = await query
+            .OrderBy(x => x.Role)
+            .ThenBy(x => x.LastName)
+            .ToListAsync();
+
+        return View(new AdminUsersViewModel
+        {
+            Users = users,
+            Search = search
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleUser(int id)
+    {
+        var user = await _db.Users.FindAsync(id);
+        if (user == null)
+        {
+            return NotFound();
+        }
+
+        if (user.Id == User.GetUserId())
+        {
+            TempData["Error"] = "Нельзя заблокировать самого себя.";
+            return RedirectToAction(nameof(Users));
+        }
+
+        user.IsActive = !user.IsActive;
+        await _db.SaveChangesAsync();
+        TempData["Success"] = user.IsActive ? "Пользователь разблокирован." : "Пользователь заблокирован.";
+        return RedirectToAction(nameof(Users));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeRole(int id, UserRole role)
+    {
+        var user = await _db.Users.FindAsync(id);
+        if (user == null)
+        {
+            return NotFound();
+        }
+
+        if (user.Id == User.GetUserId())
+        {
+            TempData["Error"] = "Нельзя изменить роль самому себе.";
+            return RedirectToAction(nameof(Users));
+        }
+
+        user.Role = role;
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "Роль пользователя изменена.";
+        return RedirectToAction(nameof(Users));
+    }
+
+    private async Task FillCategoriesAsync()
+    {
+        var categories = await _db.Categories.OrderBy(x => x.Name).ToListAsync();
+        ViewBag.Categories = new SelectList(categories, "Id", "Name");
+    }
+}

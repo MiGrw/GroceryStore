@@ -1,0 +1,78 @@
+@model AdminProductsViewModel
+@{
+    ViewData["Title"] = "Товары";
+}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Товары</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Назад</a>
+        <a asp-action="ProductCreate" class="btn btn-success btn-sm">+ Товар</a>
+    </div>
+</div>
+
+<form method="get" class="d-flex gap-2 mb-3" style="max-width: 480px;">
+    <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Поиск по названию" />
+    <button type="submit" class="btn btn-outline-success">Найти</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Search))
+    {
+        <a asp-action="Products" class="btn btn-outline-secondary">Сброс</a>
+    }
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>Название</th>
+                <th>Категория</th>
+                <th>Цена</th>
+                <th>Остаток</th>
+                <th>Статус</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var product in Model.Products)
+            {
+                <tr>
+                    <td class="fw-semibold">@product.Name</td>
+                    <td>@product.Category?.Name</td>
+                    <td>@Format.Money(product.Price)</td>
+                    <td>@product.StockQuantity @product.Unit</td>
+                    <td>
+                        @if (product.IsActive)
+                        {
+                            <span class="badge bg-success">В каталоге</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Скрыт</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <div class="d-flex justify-content-end gap-1 flex-wrap">
+                            <a asp-action="ProductEdit" asp-route-id="@product.Id"
+                               class="btn btn-sm btn-outline-secondary">Изменить</a>
+                            <form asp-action="ProductToggle" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@product.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-warning">
+                                    @(product.IsActive ? "Скрыть" : "Вернуть")
+                                </button>
+                            </form>
+                            <form asp-action="ProductDelete" method="post"
+                                  onsubmit="return confirm('Удалить товар «@product.Name»?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@product.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

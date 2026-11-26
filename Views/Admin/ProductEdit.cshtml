@@ -1,0 +1,22 @@
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = "Редактирование товара";
+}
+
+<h1 class="h3 mb-4">Редактирование товара</h1>
+
+<form asp-action="ProductEdit" method="post" class="card">
+    <div class="card-body">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <partial name="_ProductFormFields" model="Model" />
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-success">Сохранить</button>
+            <a asp-action="Products" class="btn btn-outline-secondary">Отмена</a>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

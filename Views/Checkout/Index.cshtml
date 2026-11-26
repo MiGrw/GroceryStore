@@ -1,0 +1,92 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Оформление заказа";
+}
+
+<h1 class="h3 mb-4">Оформление заказа</h1>
+
+<form asp-action="Index" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Адрес доставки</h2>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="DeliveryCity" class="form-label"></label>
+                            <input asp-for="DeliveryCity" class="form-control" />
+                            <span asp-validation-for="DeliveryCity" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DeliveryStreet" class="form-label"></label>
+                            <input asp-for="DeliveryStreet" class="form-control" />
+                            <span asp-validation-for="DeliveryStreet" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DeliveryHouse" class="form-label"></label>
+                            <input asp-for="DeliveryHouse" class="form-control" />
+                            <span asp-validation-for="DeliveryHouse" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DeliveryApartment" class="form-label"></label>
+                            <input asp-for="DeliveryApartment" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DeliveryPostalCode" class="form-label"></label>
+                            <input asp-for="DeliveryPostalCode" class="form-control" />
+                        </div>
+                    </div>
+
+                    <h2 class="h5 mt-4 mb-3">Способ оплаты</h2>
+                    <div class="form-check mb-2">
+                        <input type="radio" asp-for="PaymentMethod" value="@PaymentMethod.Card"
+                               class="form-check-input" id="payCard" />
+                        <label class="form-check-label" for="payCard">
+                            Картой онлайн <span class="text-muted small">(имитация оплаты)</span>
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input type="radio" asp-for="PaymentMethod" value="@PaymentMethod.CashOnDelivery"
+                               class="form-check-input" id="payCash" />
+                        <label class="form-check-label" for="payCash">При получении</label>
+                    </div>
+
+                    <div class="mt-4">
+                        <label asp-for="Comment" class="form-label"></label>
+                        <textarea asp-for="Comment" class="form-control" rows="3"
+                                  placeholder="Например: позвонить за 10 минут до доставки"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card summary-card">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Ваш заказ</h2>
+                    @foreach (var line in Model.Cart.Lines)
+                    {
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span>@line.Name × @line.Quantity</span>
+                            <span>@Format.Money(line.LineTotal)</span>
+                        </div>
+                    }
+                    <hr />
+                    <div class="d-flex justify-content-between fs-5 fw-bold">
+                        <span>Итого</span>
+                        <span class="text-success">@Format.Money(Model.Cart.Total)</span>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 mt-3">Подтвердить заказ</button>
+                    <a asp-controller="Cart" asp-action="Index" class="btn btn-link w-100 mt-1">Вернуться в корзину</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

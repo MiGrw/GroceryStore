@@ -1,0 +1,26 @@
+## Build results
+bin/
+obj/
+
+## Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Publish
+publish/
+*.publishsettings
+
+## Logs
+*.log
+logs/
+
+## OS files
+.DS_Store
+Thumbs.db
+
+## Local configuration
+appsettings.*.local.json

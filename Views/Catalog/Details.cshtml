@@ -1,0 +1,69 @@
+@model ProductDetailsViewModel
+@{
+    var product = Model.Product;
+    ViewData["Title"] = product.Name;
+    var isCustomer = User.IsInRole("Customer");
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Главная</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Каталог</a></li>
+        @if (product.Category != null)
+        {
+            <li class="breadcrumb-item">
+                <a asp-action="Index" asp-route-categoryId="@product.CategoryId">@product.Category.Name</a>
+            </li>
+        }
+        <li class="breadcrumb-item active" aria-current="page">@product.Name</li>
+    </ol>
+</nav>
+
+<div class="row mb-5">
+    <div class="col-lg-8">
+        <span class="badge bg-light text-dark">@product.Category?.Name</span>
+        <h1 class="h2 mt-2 mb-2">@product.Name</h1>
+        <p class="text-muted">@product.Description</p>
+
+        <div class="display-6 fw-bold text-success mb-2">
+            @Format.Money(product.Price)
+            <small class="fs-6 text-muted">/ @product.Unit</small>
+        </div>
+
+        <p class="mb-4">
+            @if (product.StockQuantity > 0)
+            {
+                <span class="badge bg-success">В наличии: @product.StockQuantity @product.Unit</span>
+            }
+            else
+            {
+                <span class="badge bg-danger">Нет в наличии</span>
+            }
+        </p>
+
+        @if (isCustomer)
+        {
+            <form asp-controller="Cart" asp-action="Add" method="post" class="d-flex gap-2 mb-3" style="max-width: 360px;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@product.Id" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <input type="number" name="quantity" value="1" min="1" max="@product.StockQuantity"
+                       class="form-control" disabled="@(product.StockQuantity <= 0)" />
+                <button type="submit" class="btn btn-success flex-shrink-0" disabled="@(product.StockQuantity <= 0)">
+                    Добавить в корзину
+                </button>
+            </form>
+        }
+        else if (!isAuthenticated)
+        {
+            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl"
+               class="btn btn-success mb-3">Войти, чтобы купить</a>
+        }
+
+        <div>
+            <a asp-action="Index" class="btn btn-link px-0">← Вернуться в каталог</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,60 @@
+@model CatalogViewModel
+@{
+    ViewData["Title"] = "Каталог";
+    var currentCategory = Model.Categories.FirstOrDefault(x => x.Id == Model.CategoryId);
+}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">@(currentCategory?.Name ?? "Каталог продуктов")</h1>
+        <p class="text-muted mb-0">
+            Найдено товаров: <strong>@Model.Products.Count</strong>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <span>по запросу «@Model.Search»</span>
+            }
+        </p>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        @if (Model.CategoryId.HasValue)
+        {
+            <input type="hidden" name="categoryId" value="@Model.CategoryId" />
+        }
+        <input type="search" name="search" value="@Model.Search" class="form-control"
+               placeholder="Поиск по названию" />
+        <button type="submit" class="btn btn-success">Найти</button>
+    </form>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a asp-action="Index" asp-route-search="@Model.Search"
+       class="btn btn-sm @(Model.CategoryId == null ? "btn-success" : "btn-outline-secondary")">Все категории</a>
+    @foreach (var category in Model.Categories)
+    {
+        <a asp-action="Index" asp-route-categoryId="@category.Id" asp-route-search="@Model.Search"
+           class="btn btn-sm @(Model.CategoryId == category.Id ? "btn-success" : "btn-outline-secondary")">
+            @category.Name
+        </a>
+    }
+</div>
+
+@if (Model.Products.Count == 0)
+{
+    <div class="empty-state">
+        <div class="display-6 mb-2">🔍</div>
+        <h2 class="h5">Ничего не найдено</h2>
+        <p class="text-muted mb-3">Попробуйте изменить запрос или выбрать другую категорию.</p>
+        <a asp-action="Index" class="btn btn-success">Сбросить</a>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var product in Model.Products)
+        {
+            <div class="col-6 col-md-4 col-lg-3">
+                <partial name="_ProductCard" model="product" />
+            </div>
+        }
+    </div>
+}

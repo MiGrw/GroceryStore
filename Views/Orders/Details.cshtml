@@ -1,0 +1,139 @@
+@model GroceryStore.Models.Order
+@{
+    ViewData["Title"] = $"Заказ {Model.Number}";
+    var canCancel = Model.Status is not (OrderStatus.Delivered or OrderStatus.Cancelled);
+    var canPay = Model.Status == OrderStatus.Created
+                 && (Model.Payment == null || Model.Payment.Status != PaymentStatus.Paid);
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <div class="text-muted small mb-1">Заказ</div>
+        <h1 class="h3 mb-0">@Model.Number</h1>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">К списку заказов</a>
+        @if (isAdmin)
+        {
+            <a asp-controller="Admin" asp-action="OrderDetails" asp-route-id="@Model.Id"
+               class="btn btn-outline-success btn-sm">Управление заказом</a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="fw-semibold">Состав заказа</span>
+                <span class="badge @Model.Status.GetBadgeClass()">@Model.Status.GetDisplayName()</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Товар</th>
+                        <th>Цена</th>
+                        <th>Кол-во</th>
+                        <th class="text-end">Сумма</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>@item.ProductName</td>
+                            <td>@Format.Money(item.UnitPrice)</td>
+                            <td>@item.Quantity</td>
+                            <td class="text-end fw-semibold">@Format.Money(item.LineTotal)</td>
+                        </tr>
+                    }
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-end fw-semibold">Итого</td>
+                        <td class="text-end fs-5 fw-bold text-success">@Format.Money(Model.Total)</td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Доставка и оплата</h2>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Дата заказа</dt>
+                    <dd class="col-sm-8">@Format.Date(Model.CreatedAt)</dd>
+
+                    <dt class="col-sm-4">Адрес</dt>
+                    <dd class="col-sm-8">@Model.DeliveryAddress</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.DeliveryPostalCode))
+                    {
+                        <dt class="col-sm-4">Индекс</dt>
+                        <dd class="col-sm-8">@Model.DeliveryPostalCode</dd>
+                    }
+
+                    <dt class="col-sm-4">Способ оплаты</dt>
+                    <dd class="col-sm-8">@Model.PaymentMethod.GetDisplayName()</dd>
+
+                    @if (Model.Payment != null)
+                    {
+                        <dt class="col-sm-4">Статус оплаты</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge @Model.Payment.Status.GetBadgeClass()">@Model.Payment.Status.GetDisplayName()</span>
+                        </dd>
+                        @if (Model.Payment.PaidAt.HasValue)
+                        {
+                            <dt class="col-sm-4">Оплачен</dt>
+                            <dd class="col-sm-8">@Format.Date(Model.Payment.PaidAt.Value)</dd>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.Payment.TransactionNumber))
+                        {
+                            <dt class="col-sm-4">Транзакция</dt>
+                            <dd class="col-sm-8"><code>@Model.Payment.TransactionNumber</code></dd>
+                        }
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Comment))
+                    {
+                        <dt class="col-sm-4">Комментарий</dt>
+                        <dd class="col-sm-8">@Model.Comment</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card summary-card">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Действия</h2>
+
+                @if (canPay && !isAdmin)
+                {
+                    <form asp-action="Pay" method="post" class="mb-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-success w-100">Оплатить картой</button>
+                    </form>
+                }
+
+                @if (canCancel)
+                {
+                    <form asp-action="Cancel" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-outline-danger w-100">Отменить заказ</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Заказ уже завершён, действия недоступны.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,21 @@
+@model CategoryFormViewModel
+@{
+    ViewData["Title"] = "Новая категория";
+}
+
+<h1 class="h3 mb-4">Новая категория</h1>
+
+<form asp-action="CategoryCreate" method="post" class="card">
+    <div class="card-body">
+        @Html.AntiForgeryToken()
+        <partial name="_CategoryFormFields" model="Model" />
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-success">Сохранить</button>
+            <a asp-action="Categories" class="btn btn-outline-secondary">Отмена</a>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
