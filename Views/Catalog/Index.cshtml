@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Каталог";
     var currentCategory = Model.Categories.FirstOrDefault(x => x.Id == Model.CategoryId);
+    ProductSort? sortRoute = Model.Sort == ProductSort.Name ? null : Model.Sort;
 }
 
 <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
@@ -20,22 +21,49 @@
         {
             <input type="hidden" name="categoryId" value="@Model.CategoryId" />
         }
+        @if (Model.Sort != ProductSort.Name)
+        {
+            <input type="hidden" name="sort" value="@Model.Sort" />
+        }
         <input type="search" name="search" value="@Model.Search" class="form-control"
                placeholder="Поиск по названию" />
         <button type="submit" class="btn btn-success">Найти</button>
     </form>
 </div>
 
-<div class="d-flex flex-wrap gap-2 mb-4">
-    <a asp-action="Index" asp-route-search="@Model.Search"
-       class="btn btn-sm @(Model.CategoryId == null ? "btn-success" : "btn-outline-secondary")">Все категории</a>
-    @foreach (var category in Model.Categories)
-    {
-        <a asp-action="Index" asp-route-categoryId="@category.Id" asp-route-search="@Model.Search"
-           class="btn btn-sm @(Model.CategoryId == category.Id ? "btn-success" : "btn-outline-secondary")">
-            @category.Name
-        </a>
-    }
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Index" asp-route-search="@Model.Search" asp-route-sort="@sortRoute"
+           class="btn btn-sm @(Model.CategoryId == null ? "btn-success" : "btn-outline-secondary")">Все категории</a>
+        @foreach (var category in Model.Categories)
+        {
+            <a asp-action="Index" asp-route-categoryId="@category.Id" asp-route-search="@Model.Search" asp-route-sort="@sortRoute"
+               class="btn btn-sm @(Model.CategoryId == category.Id ? "btn-success" : "btn-outline-secondary")">
+                @category.Name
+            </a>
+        }
+    </div>
+
+    <form method="get" class="d-flex align-items-center gap-2">
+        @if (Model.CategoryId.HasValue)
+        {
+            <input type="hidden" name="categoryId" value="@Model.CategoryId" />
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <input type="hidden" name="search" value="@Model.Search" />
+        }
+        <label class="form-label mb-0 text-muted small text-nowrap" for="sort">Сортировка</label>
+        <select id="sort" name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+            @foreach (var option in Enum.GetValues<ProductSort>())
+            {
+                <option value="@option" selected="@(Model.Sort == option)">@option.GetDisplayName()</option>
+            }
+        </select>
+        <noscript>
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Применить</button>
+        </noscript>
+    </form>
 </div>
 
 @if (Model.Products.Count == 0)

@@ -14,7 +14,7 @@ public class CatalogController : Controller
         _db = db;
     }
 
-    public async Task<IActionResult> Index(int? categoryId, string? search)
+    public async Task<IActionResult> Index(int? categoryId, string? search, ProductSort sort = ProductSort.Name)
     {
         var query = _db.Products
             .AsNoTracking()
@@ -33,9 +33,15 @@ public class CatalogController : Controller
                 || (x.Description != null && x.Description.Contains(term)));
         }
 
-        var products = await query
-            .OrderBy(x => x.Name)
-            .ToListAsync();
+        query = sort switch
+        {
+            ProductSort.PriceAsc => query.OrderBy(x => x.Price).ThenBy(x => x.Name),
+            ProductSort.PriceDesc => query.OrderByDescending(x => x.Price).ThenBy(x => x.Name),
+            ProductSort.Newest => query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id),
+            _ => query.OrderBy(x => x.Name)
+        };
+
+        var products = await query.ToListAsync();
 
         var categories = await _db.Categories
             .AsNoTracking()
@@ -47,7 +53,8 @@ public class CatalogController : Controller
             Products = products,
             Categories = categories,
             CategoryId = categoryId,
-            Search = search
+            Search = search,
+            Sort = sort
         });
     }
 
