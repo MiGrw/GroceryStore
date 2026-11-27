@@ -45,6 +45,10 @@ body {
     white-space: nowrap;
 }
 
+.qty-input {
+    max-width: 72px;
+}
+
 .summary-card {
     position: sticky;
     top: 90px;
