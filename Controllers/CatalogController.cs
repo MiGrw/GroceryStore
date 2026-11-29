@@ -14,7 +14,13 @@ public class CatalogController : Controller
         _db = db;
     }
 
-    public async Task<IActionResult> Index(int? categoryId, string? search, ProductSort sort = ProductSort.Name)
+    public async Task<IActionResult> Index(
+        int? categoryId,
+        string? search,
+        ProductSort sort = ProductSort.Name,
+        bool inStock = false,
+        decimal? minPrice = null,
+        decimal? maxPrice = null)
     {
         var query = _db.Products
             .AsNoTracking()
@@ -31,6 +37,36 @@ public class CatalogController : Controller
             var term = search.Trim();
             query = query.Where(x => x.Name.Contains(term)
                 || (x.Description != null && x.Description.Contains(term)));
+        }
+
+        if (minPrice is < 0)
+        {
+            minPrice = null;
+        }
+
+        if (maxPrice is < 0)
+        {
+            maxPrice = null;
+        }
+
+        if (minPrice.HasValue && maxPrice.HasValue && minPrice > maxPrice)
+        {
+            (minPrice, maxPrice) = (maxPrice, minPrice);
+        }
+
+        if (minPrice.HasValue)
+        {
+            query = query.Where(x => x.Price >= minPrice.Value);
+        }
+
+        if (maxPrice.HasValue)
+        {
+            query = query.Where(x => x.Price <= maxPrice.Value);
+        }
+
+        if (inStock)
+        {
+            query = query.Where(x => x.StockQuantity > 0);
         }
 
         query = sort switch
@@ -54,7 +90,10 @@ public class CatalogController : Controller
             Categories = categories,
             CategoryId = categoryId,
             Search = search,
-            Sort = sort
+            Sort = sort,
+            InStockOnly = inStock,
+            MinPrice = minPrice,
+            MaxPrice = maxPrice
         });
     }
 

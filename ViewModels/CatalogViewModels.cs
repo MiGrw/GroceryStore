@@ -31,6 +31,9 @@ public class CatalogViewModel
     public int? CategoryId { get; set; }
     public string? Search { get; set; }
     public ProductSort Sort { get; set; } = ProductSort.Name;
+    public bool InStockOnly { get; set; }
+    public decimal? MinPrice { get; set; }
+    public decimal? MaxPrice { get; set; }
 }
 
 public class ProductDetailsViewModel

@@ -1,8 +1,13 @@
+@using System.Globalization
 @model CatalogViewModel
 @{
     ViewData["Title"] = "Каталог";
     var currentCategory = Model.Categories.FirstOrDefault(x => x.Id == Model.CategoryId);
     ProductSort? sortRoute = Model.Sort == ProductSort.Name ? null : Model.Sort;
+    var searchRoute = string.IsNullOrWhiteSpace(Model.Search) ? null : Model.Search;
+    var minPriceRoute = Model.MinPrice?.ToString("0.##", CultureInfo.InvariantCulture);
+    var maxPriceRoute = Model.MaxPrice?.ToString("0.##", CultureInfo.InvariantCulture);
+    var inStockRoute = Model.InStockOnly ? "true" : null;
 }
 
 <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
@@ -25,19 +30,42 @@
         {
             <input type="hidden" name="sort" value="@Model.Sort" />
         }
+        @if (Model.MinPrice.HasValue)
+        {
+            <input type="hidden" name="minPrice" value="@minPriceRoute" />
+        }
+        @if (Model.MaxPrice.HasValue)
+        {
+            <input type="hidden" name="maxPrice" value="@maxPriceRoute" />
+        }
+        @if (Model.InStockOnly)
+        {
+            <input type="hidden" name="inStock" value="true" />
+        }
         <input type="search" name="search" value="@Model.Search" class="form-control"
                placeholder="Поиск по названию" />
         <button type="submit" class="btn btn-success">Найти</button>
     </form>
 </div>
 
-<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
     <div class="d-flex flex-wrap gap-2">
-        <a asp-action="Index" asp-route-search="@Model.Search" asp-route-sort="@sortRoute"
+        <a asp-action="Index"
+           asp-route-search="@searchRoute"
+           asp-route-sort="@sortRoute"
+           asp-route-minPrice="@minPriceRoute"
+           asp-route-maxPrice="@maxPriceRoute"
+           asp-route-inStock="@inStockRoute"
            class="btn btn-sm @(Model.CategoryId == null ? "btn-success" : "btn-outline-secondary")">Все категории</a>
         @foreach (var category in Model.Categories)
         {
-            <a asp-action="Index" asp-route-categoryId="@category.Id" asp-route-search="@Model.Search" asp-route-sort="@sortRoute"
+            <a asp-action="Index"
+               asp-route-categoryId="@category.Id"
+               asp-route-search="@searchRoute"
+               asp-route-sort="@sortRoute"
+               asp-route-minPrice="@minPriceRoute"
+               asp-route-maxPrice="@maxPriceRoute"
+               asp-route-inStock="@inStockRoute"
                class="btn btn-sm @(Model.CategoryId == category.Id ? "btn-success" : "btn-outline-secondary")">
                 @category.Name
             </a>
@@ -53,6 +81,18 @@
         {
             <input type="hidden" name="search" value="@Model.Search" />
         }
+        @if (Model.MinPrice.HasValue)
+        {
+            <input type="hidden" name="minPrice" value="@minPriceRoute" />
+        }
+        @if (Model.MaxPrice.HasValue)
+        {
+            <input type="hidden" name="maxPrice" value="@maxPriceRoute" />
+        }
+        @if (Model.InStockOnly)
+        {
+            <input type="hidden" name="inStock" value="true" />
+        }
         <label class="form-label mb-0 text-muted small text-nowrap" for="sort">Сортировка</label>
         <select id="sort" name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
             @foreach (var option in Enum.GetValues<ProductSort>())
@@ -66,12 +106,57 @@
     </form>
 </div>
 
+<form method="get" class="card mb-4">
+    <div class="card-body">
+        @if (Model.CategoryId.HasValue)
+        {
+            <input type="hidden" name="categoryId" value="@Model.CategoryId" />
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <input type="hidden" name="search" value="@Model.Search" />
+        }
+        @if (Model.Sort != ProductSort.Name)
+        {
+            <input type="hidden" name="sort" value="@Model.Sort" />
+        }
+
+        <div class="row g-3 align-items-end">
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label" for="minPrice">Цена от</label>
+                <input class="form-control" id="minPrice" name="minPrice" type="number" min="0" step="0.01"
+                       value="@minPriceRoute" />
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label" for="maxPrice">Цена до</label>
+                <input class="form-control" id="maxPrice" name="maxPrice" type="number" min="0" step="0.01"
+                       value="@maxPriceRoute" />
+            </div>
+            <div class="col-12 col-md-3 col-lg-3">
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="inStock" name="inStock" value="true"
+                           checked="@Model.InStockOnly" />
+                    <label class="form-check-label" for="inStock">Только в наличии</label>
+                </div>
+            </div>
+            <div class="col-12 col-lg-5 d-flex gap-2">
+                <button type="submit" class="btn btn-success">Применить</button>
+                <a asp-action="Index"
+                   asp-route-categoryId="@Model.CategoryId"
+                   asp-route-search="@searchRoute"
+                   asp-route-sort="@sortRoute"
+                   class="btn btn-outline-secondary">Сбросить фильтры</a>
+            </div>
+        </div>
+    </div>
+</form>
+
 @if (Model.Products.Count == 0)
 {
     <div class="empty-state">
         <div class="display-6 mb-2">🔍</div>
         <h2 class="h5">Ничего не найдено</h2>
-        <p class="text-muted mb-3">Попробуйте изменить запрос или выбрать другую категорию.</p>
+        <p class="text-muted mb-3">Попробуйте изменить запрос, цену или выбрать другую категорию.</p>
         <a asp-action="Index" class="btn btn-success">Сбросить</a>
     </div>
 }
