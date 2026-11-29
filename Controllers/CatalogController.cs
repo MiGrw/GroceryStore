@@ -7,6 +7,8 @@ namespace GroceryStore.Controllers;
 
 public class CatalogController : Controller
 {
+    private const int PageSize = 12;
+
     private readonly AppDbContext _db;
 
     public CatalogController(AppDbContext db)
@@ -20,7 +22,8 @@ public class CatalogController : Controller
         ProductSort sort = ProductSort.Name,
         bool inStock = false,
         decimal? minPrice = null,
-        decimal? maxPrice = null)
+        decimal? maxPrice = null,
+        int page = 1)
     {
         var query = _db.Products
             .AsNoTracking()
@@ -69,6 +72,10 @@ public class CatalogController : Controller
             query = query.Where(x => x.StockQuantity > 0);
         }
 
+        var totalCount = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
         query = sort switch
         {
             ProductSort.PriceAsc => query.OrderBy(x => x.Price).ThenBy(x => x.Name),
@@ -77,7 +84,10 @@ public class CatalogController : Controller
             _ => query.OrderBy(x => x.Name)
         };
 
-        var products = await query.ToListAsync();
+        var products = await query
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
+            .ToListAsync();
 
         var categories = await _db.Categories
             .AsNoTracking()
@@ -93,7 +103,10 @@ public class CatalogController : Controller
             Sort = sort,
             InStockOnly = inStock,
             MinPrice = minPrice,
-            MaxPrice = maxPrice
+            MaxPrice = maxPrice,
+            Page = page,
+            PageSize = PageSize,
+            TotalCount = totalCount
         });
     }
 

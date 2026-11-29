@@ -8,13 +8,48 @@
     var minPriceRoute = Model.MinPrice?.ToString("0.##", CultureInfo.InvariantCulture);
     var maxPriceRoute = Model.MaxPrice?.ToString("0.##", CultureInfo.InvariantCulture);
     var inStockRoute = Model.InStockOnly ? "true" : null;
+    var from = Model.TotalCount == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var to = Math.Min(Model.TotalCount, Model.Page * Model.PageSize);
+
+    var routeValues = new Dictionary<string, string>();
+    if (Model.CategoryId.HasValue)
+    {
+        routeValues["categoryId"] = Model.CategoryId.Value.ToString();
+    }
+    if (!string.IsNullOrWhiteSpace(Model.Search))
+    {
+        routeValues["search"] = Model.Search!;
+    }
+    if (Model.Sort != ProductSort.Name)
+    {
+        routeValues["sort"] = Model.Sort.ToString();
+    }
+    if (minPriceRoute != null)
+    {
+        routeValues["minPrice"] = minPriceRoute;
+    }
+    if (maxPriceRoute != null)
+    {
+        routeValues["maxPrice"] = maxPriceRoute;
+    }
+    if (Model.InStockOnly)
+    {
+        routeValues["inStock"] = "true";
+    }
 }
 
 <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
     <div>
         <h1 class="h3 mb-1">@(currentCategory?.Name ?? "Каталог продуктов")</h1>
         <p class="text-muted mb-0">
-            Найдено товаров: <strong>@Model.Products.Count</strong>
+            @if (Model.TotalCount == 0)
+            {
+                <span>Ничего не найдено</span>
+            }
+            else
+            {
+                <span>Показано @from–@to из <strong>@Model.TotalCount</strong></span>
+            }
             @if (!string.IsNullOrWhiteSpace(Model.Search))
             {
                 <span>по запросу «@Model.Search»</span>
@@ -170,4 +205,41 @@ else
             </div>
         }
     </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="mt-4" aria-label="Страницы каталога">
+            <ul class="pagination justify-content-center flex-wrap">
+                <li class="page-item @(Model.Page == 1 ? "disabled" : null)">
+                    @if (Model.Page == 1)
+                    {
+                        <span class="page-link">Назад</span>
+                    }
+                    else
+                    {
+                        <a class="page-link" asp-action="Index" asp-all-route-data="routeValues"
+                           asp-route-page="@(Model.Page - 1)">Назад</a>
+                    }
+                </li>
+                @for (var pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+                {
+                    <li class="page-item @(Model.Page == pageNumber ? "active" : null)">
+                        <a class="page-link" asp-action="Index" asp-all-route-data="routeValues"
+                           asp-route-page="@pageNumber">@pageNumber</a>
+                    </li>
+                }
+                <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : null)">
+                    @if (Model.Page == Model.TotalPages)
+                    {
+                        <span class="page-link">Вперёд</span>
+                    }
+                    else
+                    {
+                        <a class="page-link" asp-action="Index" asp-all-route-data="routeValues"
+                           asp-route-page="@(Model.Page + 1)">Вперёд</a>
+                    }
+                </li>
+            </ul>
+        </nav>
+    }
 }
