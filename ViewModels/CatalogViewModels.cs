@@ -44,4 +44,5 @@ public class CatalogViewModel
 public class ProductDetailsViewModel
 {
     public Product Product { get; set; } = null!;
+    public IReadOnlyList<Product> Related { get; set; } = [];
 }

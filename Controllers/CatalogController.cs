@@ -122,9 +122,18 @@ public class CatalogController : Controller
             return NotFound();
         }
 
+        var related = await _db.Products
+            .AsNoTracking()
+            .Include(x => x.Category)
+            .Where(x => x.IsActive && x.CategoryId == product.CategoryId && x.Id != product.Id)
+            .OrderBy(x => x.Name)
+            .Take(4)
+            .ToListAsync();
+
         return View(new ProductDetailsViewModel
         {
-            Product = product
+            Product = product,
+            Related = related
         });
     }
 }
