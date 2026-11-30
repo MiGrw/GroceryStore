@@ -304,27 +304,47 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Products));
     }
 
-    public async Task<IActionResult> Orders(OrderStatus? status)
+    public async Task<IActionResult> Orders(string? search, OrderStatus? status, int page = 1)
     {
+        const int pageSize = 10;
+
         var query = _db.Orders
             .AsNoTracking()
             .Include(x => x.User)
             .Include(x => x.Payment)
             .AsQueryable();
 
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(x => x.Number.Contains(term)
+                || (x.User != null && (x.User.LastName.Contains(term) || x.User.FirstName.Contains(term))));
+        }
+
         if (status.HasValue)
         {
             query = query.Where(x => x.Status == status.Value);
         }
 
+        var totalCount = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
         var orders = await query
             .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
 
         return View(new AdminOrdersViewModel
         {
             Orders = orders,
-            Status = status
+            Status = status,
+            Search = search,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount
         });
     }
 
