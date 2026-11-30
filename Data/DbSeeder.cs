@@ -27,6 +27,27 @@ public static class DbSeeder
             await db.SaveChangesAsync();
         }
 
+        var ordersWithoutHistory = await db.Orders
+            .Include(x => x.StatusHistory)
+            .Where(x => !x.StatusHistory.Any())
+            .ToListAsync();
+
+        if (ordersWithoutHistory.Count > 0)
+        {
+            foreach (var order in ordersWithoutHistory)
+            {
+                order.StatusHistory.Add(new OrderStatusHistory
+                {
+                    Status = order.Status,
+                    ChangedAt = order.CreatedAt,
+                    ChangedByUserId = order.UserId,
+                    Comment = "Текущий статус заказа"
+                });
+            }
+
+            await db.SaveChangesAsync();
+        }
+
         if (await db.Categories.AnyAsync())
         {
             return;
@@ -131,6 +152,7 @@ public static class DbSeeder
         await db.SaveChangesAsync();
 
         var demoCustomer = await db.Users.FirstAsync(x => x.Email == "customer@shop.local");
+        var demoAdmin = await db.Users.FirstAsync(x => x.Email == "admin@shop.local");
         if (await db.Orders.AnyAsync())
         {
             return;
@@ -167,6 +189,44 @@ public static class DbSeeder
             {
                 new OrderItem { ProductId = milk.Id, ProductName = milk.Name, UnitPrice = milk.Price, Quantity = 2, LineTotal = milk.Price * 2 },
                 new OrderItem { ProductId = bread.Id, ProductName = bread.Name, UnitPrice = bread.Price, Quantity = 1, LineTotal = bread.Price }
+            },
+            StatusHistory =
+            {
+                new OrderStatusHistory
+                {
+                    Status = OrderStatus.Created,
+                    ChangedAt = DateTime.Now.AddDays(-3),
+                    ChangedByUserId = demoCustomer.Id,
+                    Comment = "Заказ оформлен"
+                },
+                new OrderStatusHistory
+                {
+                    Status = OrderStatus.Paid,
+                    ChangedAt = DateTime.Now.AddDays(-3).AddMinutes(2),
+                    ChangedByUserId = demoCustomer.Id,
+                    Comment = "Оплата картой"
+                },
+                new OrderStatusHistory
+                {
+                    Status = OrderStatus.Assembling,
+                    ChangedAt = DateTime.Now.AddDays(-3).AddHours(1),
+                    ChangedByUserId = demoAdmin.Id,
+                    Comment = "Заказ собран"
+                },
+                new OrderStatusHistory
+                {
+                    Status = OrderStatus.Delivering,
+                    ChangedAt = DateTime.Now.AddDays(-2),
+                    ChangedByUserId = demoAdmin.Id,
+                    Comment = "Передан в доставку"
+                },
+                new OrderStatusHistory
+                {
+                    Status = OrderStatus.Delivered,
+                    ChangedAt = DateTime.Now.AddDays(-1),
+                    ChangedByUserId = demoAdmin.Id,
+                    Comment = "Заказ доставлен"
+                }
             }
         };
 
@@ -192,6 +252,16 @@ public static class DbSeeder
             Items =
             {
                 new OrderItem { ProductId = apples.Id, ProductName = apples.Name, UnitPrice = apples.Price, Quantity = 1, LineTotal = apples.Price }
+            },
+            StatusHistory =
+            {
+                new OrderStatusHistory
+                {
+                    Status = OrderStatus.Created,
+                    ChangedAt = DateTime.Now.AddDays(-1),
+                    ChangedByUserId = demoCustomer.Id,
+                    Comment = "Заказ оформлен"
+                }
             }
         };
 

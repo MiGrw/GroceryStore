@@ -197,6 +197,39 @@ namespace GroceryStore.Migrations
                     b.ToTable("OrderItems");
                 });
 
+            modelBuilder.Entity("GroceryStore.Models.OrderStatusHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ChangedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("OrderStatusHistories");
+                });
+
             modelBuilder.Entity("GroceryStore.Models.Payment", b =>
                 {
                     b.Property<int>("Id")
@@ -392,6 +425,24 @@ namespace GroceryStore.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("GroceryStore.Models.OrderStatusHistory", b =>
+                {
+                    b.HasOne("GroceryStore.Models.User", "ChangedByUser")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("GroceryStore.Models.Order", "Order")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangedByUser");
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("GroceryStore.Models.Payment", b =>
                 {
                     b.HasOne("GroceryStore.Models.Order", "Order")
@@ -429,6 +480,8 @@ namespace GroceryStore.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("Payment");
+
+                    b.Navigation("StatusHistory");
                 });
 
             modelBuilder.Entity("GroceryStore.Models.Product", b =>

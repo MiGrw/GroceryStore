@@ -105,12 +105,23 @@
                 </dl>
             </div>
         </div>
+
+        <partial name="_OrderStatusHistory" model="Model.StatusHistory.OrderBy(x => x.ChangedAt).ToList()" />
     </div>
 
     <div class="col-lg-4">
         <div class="card summary-card">
             <div class="card-body">
                 <h2 class="h5 mb-3">Действия</h2>
+
+                @if (!isAdmin)
+                {
+                    <form asp-action="Repeat" method="post" class="mb-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-outline-success w-100">Повторить заказ</button>
+                    </form>
+                }
 
                 @if (canPay && !isAdmin)
                 {
