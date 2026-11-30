@@ -18,7 +18,11 @@
 
 <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-4">
     <h1 class="h3 mb-0">Заказы</h1>
-    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Назад</a>
+    <div class="d-flex gap-2">
+        <a asp-action="ExportOrders" asp-route-search="@Model.Search" asp-route-status="@Model.Status"
+           class="btn btn-outline-success btn-sm">Экспорт CSV</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Назад</a>
+    </div>
 </div>
 
 <form method="get" class="card mb-3">

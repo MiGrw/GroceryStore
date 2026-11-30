@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using GroceryStore.Data;
 using GroceryStore.Models;
 using GroceryStore.Services;
@@ -308,23 +310,7 @@ public class AdminController : Controller
     {
         const int pageSize = 10;
 
-        var query = _db.Orders
-            .AsNoTracking()
-            .Include(x => x.User)
-            .Include(x => x.Payment)
-            .AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var term = search.Trim();
-            query = query.Where(x => x.Number.Contains(term)
-                || (x.User != null && (x.User.LastName.Contains(term) || x.User.FirstName.Contains(term))));
-        }
-
-        if (status.HasValue)
-        {
-            query = query.Where(x => x.Status == status.Value);
-        }
+        var query = BuildOrdersQuery(search, status);
 
         var totalCount = await query.CountAsync();
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
@@ -346,6 +332,38 @@ public class AdminController : Controller
             PageSize = pageSize,
             TotalCount = totalCount
         });
+    }
+
+    public async Task<IActionResult> ExportOrders(string? search, OrderStatus? status)
+    {
+        var orders = await BuildOrdersQuery(search, status)
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .ToListAsync();
+
+        var csv = new StringBuilder();
+        csv.AppendLine("Номер;Дата;Покупатель;Email;Статус;Оплата;Сумма;Город;Адрес");
+
+        foreach (var order in orders)
+        {
+            csv.AppendLine(string.Join(";",
+                Csv(order.Number),
+                Csv(order.CreatedAt.ToString("dd.MM.yyyy HH:mm")),
+                Csv(order.User?.FullName),
+                Csv(order.User?.Email),
+                Csv(order.Status.GetDisplayName()),
+                Csv(order.Payment?.Status.GetDisplayName()),
+                Csv(order.Total.ToString("0.00", CultureInfo.GetCultureInfo("ru-RU"))),
+                Csv(order.DeliveryCity),
+                Csv(order.DeliveryAddress)));
+        }
+
+        var encoding = new UTF8Encoding(true);
+        var bytes = encoding.GetPreamble()
+            .Concat(encoding.GetBytes(csv.ToString()))
+            .ToArray();
+        var fileName = $"orders-{DateTime.Now:yyyyMMdd-HHmm}.csv";
+        return File(bytes, "text/csv; charset=utf-8", fileName);
     }
 
     public async Task<IActionResult> OrderDetails(int id)
@@ -455,6 +473,35 @@ public class AdminController : Controller
         await _db.SaveChangesAsync();
         TempData["Success"] = "Роль пользователя изменена.";
         return RedirectToAction(nameof(Users));
+    }
+
+    private IQueryable<Order> BuildOrdersQuery(string? search, OrderStatus? status)
+    {
+        var query = _db.Orders
+            .AsNoTracking()
+            .Include(x => x.User)
+            .Include(x => x.Payment)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(x => x.Number.Contains(term)
+                || (x.User != null && (x.User.LastName.Contains(term) || x.User.FirstName.Contains(term))));
+        }
+
+        if (status.HasValue)
+        {
+            query = query.Where(x => x.Status == status.Value);
+        }
+
+        return query;
+    }
+
+    private static string Csv(string? value)
+    {
+        value ??= string.Empty;
+        return $"\"{value.Replace("\"", "\"\"")}\"";
     }
 
     private async Task FillCategoriesAsync()
