@@ -57,6 +57,8 @@ public class OrdersController : Controller
             .Include(x => x.User)
             .Include(x => x.Payment)
             .Include(x => x.Items)
+            .Include(x => x.StatusHistory)
+            .ThenInclude(x => x.ChangedByUser)
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (order == null)

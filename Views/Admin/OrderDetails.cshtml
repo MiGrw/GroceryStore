@@ -92,6 +92,8 @@
                 </dl>
             </div>
         </div>
+
+        <partial name="_OrderStatusHistory" model="Model.StatusHistory.OrderBy(x => x.ChangedAt).ToList()" />
     </div>
 
     <div class="col-lg-4">

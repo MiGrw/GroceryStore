@@ -43,6 +43,8 @@ public class Order
 
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
 
+    public ICollection<OrderStatusHistory> StatusHistory { get; set; } = new List<OrderStatusHistory>();
+
     public Payment? Payment { get; set; }
 
     [NotMapped]

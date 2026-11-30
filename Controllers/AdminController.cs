@@ -335,6 +335,8 @@ public class AdminController : Controller
             .Include(x => x.User)
             .Include(x => x.Payment)
             .Include(x => x.Items)
+            .Include(x => x.StatusHistory)
+            .ThenInclude(x => x.ChangedByUser)
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (order == null)
@@ -350,7 +352,7 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangeOrderStatus(int id, OrderStatus status)
     {
-        var (ok, error) = await _orders.ChangeStatusAsync(id, status);
+        var (ok, error) = await _orders.ChangeStatusAsync(id, status, User.GetUserId());
         TempData[ok ? "Success" : "Error"] = ok
             ? $"Статус изменён на «{status.GetDisplayName()}»."
             : error;
@@ -362,7 +364,7 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkPaid(int id)
     {
-        var (ok, error) = await _orders.MarkPaidAsync(id);
+        var (ok, error) = await _orders.MarkPaidAsync(id, User.GetUserId());
         TempData[ok ? "Success" : "Error"] = ok ? "Заказ отмечен оплаченным." : error;
         return RedirectToAction(nameof(OrderDetails), new { id });
     }

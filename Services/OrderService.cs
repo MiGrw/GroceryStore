@@ -83,6 +83,9 @@ public class OrderService
             product.StockQuantity -= item.Quantity;
         }
 
+        order.StatusHistory.Add(NewHistory(order.Status, userId,
+            isCard ? "Оплата картой" : "Заказ оформлен"));
+
         _db.Orders.Add(order);
         _db.CartItems.RemoveRange(cart.Items);
 
@@ -129,12 +132,15 @@ public class OrderService
                 : PaymentStatus.Failed;
         }
 
+        order.StatusHistory.Add(NewHistory(OrderStatus.Cancelled, userId,
+            isAdmin ? "Отменён администратором" : "Отменён покупателем"));
+
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
         return (true, null);
     }
 
-    public async Task<(bool Ok, string? Error)> ChangeStatusAsync(int orderId, OrderStatus nextStatus)
+    public async Task<(bool Ok, string? Error)> ChangeStatusAsync(int orderId, OrderStatus nextStatus, int? changedByUserId = null)
     {
         var order = await _db.Orders
             .Include(x => x.Items)
@@ -174,6 +180,15 @@ public class OrderService
         }
 
         order.Status = nextStatus;
+
+        var comment = nextStatus switch
+        {
+            OrderStatus.Cancelled => "Отменён администратором",
+            OrderStatus.Delivered => "Заказ доставлен",
+            _ => null
+        };
+        order.StatusHistory.Add(NewHistory(nextStatus, changedByUserId, comment));
+
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
         return (true, null);
@@ -207,11 +222,13 @@ public class OrderService
         order.Payment.TransactionNumber = NewTransactionNumber();
         order.Status = OrderStatus.Paid;
 
+        order.StatusHistory.Add(NewHistory(OrderStatus.Paid, userId, "Оплата картой"));
+
         await _db.SaveChangesAsync();
         return (true, null);
     }
 
-    public async Task<(bool Ok, string? Error)> MarkPaidAsync(int orderId)
+    public async Task<(bool Ok, string? Error)> MarkPaidAsync(int orderId, int? changedByUserId = null)
     {
         var order = await _db.Orders
             .Include(x => x.Payment)
@@ -239,6 +256,7 @@ public class OrderService
         if (order.Status == OrderStatus.Created)
         {
             order.Status = OrderStatus.Paid;
+            order.StatusHistory.Add(NewHistory(OrderStatus.Paid, changedByUserId, "Оплата подтверждена администратором"));
         }
 
         await _db.SaveChangesAsync();
@@ -260,5 +278,16 @@ public class OrderService
     private static string NewTransactionNumber()
     {
         return "SIM-" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
+    }
+
+    private static OrderStatusHistory NewHistory(OrderStatus status, int? userId, string? comment = null)
+    {
+        return new OrderStatusHistory
+        {
+            Status = status,
+            ChangedAt = DateTime.Now,
+            ChangedByUserId = userId,
+            Comment = comment
+        };
     }
 }
