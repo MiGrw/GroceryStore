@@ -1,4 +1,5 @@
 using GroceryStore.Data;
+using GroceryStore.Models;
 using GroceryStore.Services;
 using GroceryStore.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -21,8 +22,9 @@ public class OrdersController : Controller
         _cart = cart;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? search, OrderStatus? status, int page = 1)
     {
+        const int pageSize = 10;
         var isAdmin = User.IsInRole("Admin");
         var query = _db.Orders
             .AsNoTracking()
@@ -41,14 +43,37 @@ public class OrdersController : Controller
             query = query.Where(x => x.UserId == userId.Value);
         }
 
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(x => x.Number.Contains(term));
+        }
+
+        if (status.HasValue)
+        {
+            query = query.Where(x => x.Status == status.Value);
+        }
+
+        var totalCount = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
         var orders = await query
             .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
 
         return View(new OrdersIndexViewModel
         {
             Orders = orders,
-            IsAdmin = isAdmin
+            IsAdmin = isAdmin,
+            Search = search,
+            Status = status,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount
         });
     }
 
