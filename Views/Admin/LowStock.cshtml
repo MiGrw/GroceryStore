@@ -1,0 +1,74 @@
+@model AdminLowStockViewModel
+@{
+    ViewData["Title"] = "Товары с низким остатком";
+}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Товары с низким остатком</h1>
+        <p class="text-muted mb-0">Остаток не больше @Model.Threshold @(Model.Threshold == 1 ? "единицы" : "единиц")</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Назад</a>
+</div>
+
+<form method="get" class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="threshold">Порог остатка</label>
+                <input class="form-control" id="threshold" name="threshold" type="number"
+                       min="0" max="1000" value="@Model.Threshold" />
+            </div>
+            <div class="col-md-8 d-flex gap-2">
+                <button type="submit" class="btn btn-success">Показать</button>
+                <a asp-action="LowStock" class="btn btn-outline-secondary">Сбросить</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Products.Count == 0)
+{
+    <div class="empty-state">
+        <div class="display-6 mb-2">📦</div>
+        <h2 class="h5">Товаров с таким остатком нет</h2>
+        <p class="text-muted mb-0">Попробуйте увеличить порог.</p>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Товар</th>
+                    <th>Категория</th>
+                    <th>Остаток</th>
+                    <th>Цена</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var product in Model.Products)
+                {
+                    <tr>
+                        <td class="fw-semibold">@product.Name</td>
+                        <td>@product.Category?.Name</td>
+                        <td>
+                            <span class="badge @(product.StockQuantity == 0 ? "bg-danger" : "bg-warning text-dark")">
+                                @product.StockQuantity @product.Unit
+                            </span>
+                        </td>
+                        <td>@Format.Money(product.Price)</td>
+                        <td class="text-end">
+                            <a asp-action="ProductEdit" asp-route-id="@product.Id"
+                               class="btn btn-sm btn-outline-secondary">Изменить</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

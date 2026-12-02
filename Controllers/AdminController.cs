@@ -379,6 +379,25 @@ public class AdminController : Controller
         return View(new AdminSuppliesViewModel { Receipts = receipts });
     }
 
+    public async Task<IActionResult> LowStock(int threshold = 10)
+    {
+        threshold = Math.Clamp(threshold, 0, 1000);
+
+        var products = await _db.Products
+            .AsNoTracking()
+            .Include(x => x.Category)
+            .Where(x => x.IsActive && x.StockQuantity <= threshold)
+            .OrderBy(x => x.StockQuantity)
+            .ThenBy(x => x.Name)
+            .ToListAsync();
+
+        return View(new AdminLowStockViewModel
+        {
+            Threshold = threshold,
+            Products = products
+        });
+    }
+
     public async Task<IActionResult> OrderDetails(int id)
     {
         var order = await _db.Orders
