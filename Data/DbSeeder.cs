@@ -27,6 +27,18 @@ public static class DbSeeder
             await db.SaveChangesAsync();
         }
 
+        if (!await db.Users.AnyAsync(x => x.Role == UserRole.Supplier || x.Email == "supplier@shop.local"))
+        {
+            var supplier = NewUser(
+                "supplier@shop.local", "Supplier123!", UserRole.Supplier,
+                "Сидоров", "Павел", "Андреевич", "+7 (900) 300-00-03");
+
+            supplier.PasswordHash = hasher.HashPassword(supplier, "Supplier123!");
+
+            db.Users.Add(supplier);
+            await db.SaveChangesAsync();
+        }
+
         var ordersWithoutHistory = await db.Orders
             .Include(x => x.StatusHistory)
             .Where(x => !x.StatusHistory.Any())
