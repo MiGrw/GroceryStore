@@ -313,6 +313,43 @@ namespace GroceryStore.Migrations
                     b.ToTable("Products");
                 });
 
+            modelBuilder.Entity("GroceryStore.Models.StockReceipt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PurchasePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("StockReceipts");
+                });
+
             modelBuilder.Entity("GroceryStore.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -465,6 +502,25 @@ namespace GroceryStore.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("GroceryStore.Models.StockReceipt", b =>
+                {
+                    b.HasOne("GroceryStore.Models.Product", "Product")
+                        .WithMany("StockReceipts")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GroceryStore.Models.User", "Supplier")
+                        .WithMany("StockReceipts")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Supplier");
+                });
+
             modelBuilder.Entity("GroceryStore.Models.Cart", b =>
                 {
                     b.Navigation("Items");
@@ -489,6 +545,8 @@ namespace GroceryStore.Migrations
                     b.Navigation("CartItems");
 
                     b.Navigation("OrderItems");
+
+                    b.Navigation("StockReceipts");
                 });
 
             modelBuilder.Entity("GroceryStore.Models.User", b =>
@@ -496,6 +554,8 @@ namespace GroceryStore.Migrations
                     b.Navigation("Cart");
 
                     b.Navigation("Orders");
+
+                    b.Navigation("StockReceipts");
                 });
 #pragma warning restore 612, 618
         }

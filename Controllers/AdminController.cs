@@ -287,6 +287,7 @@ public class AdminController : Controller
         var product = await _db.Products
             .Include(x => x.OrderItems)
             .Include(x => x.CartItems)
+            .Include(x => x.StockReceipts)
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (product == null)
@@ -294,9 +295,9 @@ public class AdminController : Controller
             return NotFound();
         }
 
-        if (product.OrderItems.Count > 0 || product.CartItems.Count > 0)
+        if (product.OrderItems.Count > 0 || product.CartItems.Count > 0 || product.StockReceipts.Count > 0)
         {
-            TempData["Error"] = "Товар уже используется в заказах или корзинах. Его можно только скрыть.";
+            TempData["Error"] = "Товар уже используется в заказах, корзинах или поставках. Его можно только скрыть.";
             return RedirectToAction(nameof(Products));
         }
 
