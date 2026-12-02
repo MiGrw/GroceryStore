@@ -1,0 +1,52 @@
+@model AdminSuppliesViewModel
+@{
+    ViewData["Title"] = "Поставки";
+}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Поставки</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Назад</a>
+</div>
+
+@if (Model.Receipts.Count == 0)
+{
+    <div class="empty-state">
+        <div class="display-6 mb-2">🚚</div>
+        <h2 class="h5">Поставок пока нет</h2>
+        <p class="text-muted mb-0">Поставки на склад оформляет поставщик.</p>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Дата</th>
+                    <th>Поставщик</th>
+                    <th>Товар</th>
+                    <th>Количество</th>
+                    <th>Закупочная цена</th>
+                    <th class="text-end">Сумма</th>
+                    <th>Комментарий</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var receipt in Model.Receipts)
+                {
+                    <tr>
+                        <td>@receipt.ReceivedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@receipt.Supplier?.FullName</td>
+                        <td class="fw-semibold">@receipt.Product?.Name</td>
+                        <td>@receipt.Quantity @receipt.Product?.Unit</td>
+                        <td>@Format.Money(receipt.PurchasePrice)</td>
+                        <td class="text-end fw-semibold">@Format.Money(receipt.PurchasePrice * receipt.Quantity)</td>
+                        <td class="text-muted small">@receipt.Comment</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

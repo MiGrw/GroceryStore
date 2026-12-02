@@ -29,6 +29,11 @@ public class AdminOrdersViewModel
     public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
 }
 
+public class AdminSuppliesViewModel
+{
+    public IReadOnlyList<StockReceipt> Receipts { get; set; } = [];
+}
+
 public class AdminUsersViewModel
 {
     public IReadOnlyList<User> Users { get; set; } = [];

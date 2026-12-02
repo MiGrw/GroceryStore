@@ -367,6 +367,18 @@ public class AdminController : Controller
         return File(bytes, "text/csv; charset=utf-8", fileName);
     }
 
+    public async Task<IActionResult> Supplies()
+    {
+        var receipts = await _db.StockReceipts
+            .AsNoTracking()
+            .Include(x => x.Supplier)
+            .Include(x => x.Product)
+            .OrderByDescending(x => x.ReceivedAt)
+            .ToListAsync();
+
+        return View(new AdminSuppliesViewModel { Receipts = receipts });
+    }
+
     public async Task<IActionResult> OrderDetails(int id)
     {
         var order = await _db.Orders
