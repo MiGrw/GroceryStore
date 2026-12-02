@@ -8,7 +8,10 @@ public enum UserRole
     Customer = 1,
 
     [Display(Name = "Администратор")]
-    Admin = 2
+    Admin = 2,
+
+    [Display(Name = "Поставщик")]
+    Supplier = 3
 }
 
 public enum OrderStatus

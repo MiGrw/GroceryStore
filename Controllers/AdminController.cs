@@ -287,6 +287,7 @@ public class AdminController : Controller
         var product = await _db.Products
             .Include(x => x.OrderItems)
             .Include(x => x.CartItems)
+            .Include(x => x.StockReceipts)
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (product == null)
@@ -294,9 +295,9 @@ public class AdminController : Controller
             return NotFound();
         }
 
-        if (product.OrderItems.Count > 0 || product.CartItems.Count > 0)
+        if (product.OrderItems.Count > 0 || product.CartItems.Count > 0 || product.StockReceipts.Count > 0)
         {
-            TempData["Error"] = "Товар уже используется в заказах или корзинах. Его можно только скрыть.";
+            TempData["Error"] = "Товар уже используется в заказах, корзинах или поставках. Его можно только скрыть.";
             return RedirectToAction(nameof(Products));
         }
 
@@ -364,6 +365,37 @@ public class AdminController : Controller
             .ToArray();
         var fileName = $"orders-{DateTime.Now:yyyyMMdd-HHmm}.csv";
         return File(bytes, "text/csv; charset=utf-8", fileName);
+    }
+
+    public async Task<IActionResult> Supplies()
+    {
+        var receipts = await _db.StockReceipts
+            .AsNoTracking()
+            .Include(x => x.Supplier)
+            .Include(x => x.Product)
+            .OrderByDescending(x => x.ReceivedAt)
+            .ToListAsync();
+
+        return View(new AdminSuppliesViewModel { Receipts = receipts });
+    }
+
+    public async Task<IActionResult> LowStock(int threshold = 10)
+    {
+        threshold = Math.Clamp(threshold, 0, 1000);
+
+        var products = await _db.Products
+            .AsNoTracking()
+            .Include(x => x.Category)
+            .Where(x => x.IsActive && x.StockQuantity <= threshold)
+            .OrderBy(x => x.StockQuantity)
+            .ThenBy(x => x.Name)
+            .ToListAsync();
+
+        return View(new AdminLowStockViewModel
+        {
+            Threshold = threshold,
+            Products = products
+        });
     }
 
     public async Task<IActionResult> OrderDetails(int id)

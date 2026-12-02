@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<StockReceipt> StockReceipts => Set<StockReceipt>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +37,11 @@ public class AppDbContext : DbContext
                 .WithOne(x => x.User)
                 .HasForeignKey(x => x.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasMany(x => x.StockReceipts)
+                .WithOne(x => x.Supplier)
+                .HasForeignKey(x => x.SupplierId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Category>(entity =>
@@ -50,6 +56,11 @@ public class AppDbContext : DbContext
         {
             entity.Property(x => x.Price).HasPrecision(18, 2);
             entity.HasIndex(x => x.Name);
+
+            entity.HasMany(x => x.StockReceipts)
+                .WithOne(x => x.Product)
+                .HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Cart>(entity =>
@@ -111,6 +122,13 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.ChangedByUserId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<StockReceipt>(entity =>
+        {
+            entity.Property(x => x.PurchasePrice).HasPrecision(18, 2);
+            entity.HasIndex(x => x.SupplierId);
+            entity.HasIndex(x => x.ProductId);
         });
 
         modelBuilder.Entity<Payment>(entity =>
