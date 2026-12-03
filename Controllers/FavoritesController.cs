@@ -12,11 +12,13 @@ public class FavoritesController : Controller
 {
     private readonly AppDbContext _db;
     private readonly FavoriteService _favorites;
+    private readonly ReviewService _reviews;
 
-    public FavoritesController(AppDbContext db, FavoriteService favorites)
+    public FavoritesController(AppDbContext db, FavoriteService favorites, ReviewService reviews)
     {
         _db = db;
         _favorites = favorites;
+        _reviews = reviews;
     }
 
     public async Task<IActionResult> Index()
@@ -37,6 +39,8 @@ public class FavoritesController : Controller
             .ToListAsync();
 
         ViewData["FavoriteIds"] = products.Select(x => x.Id).ToHashSet();
+
+        await _reviews.FillRatingsAsync(products);
 
         return View(products);
     }

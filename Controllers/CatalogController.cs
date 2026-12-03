@@ -13,11 +13,13 @@ public class CatalogController : Controller
 
     private readonly AppDbContext _db;
     private readonly FavoriteService _favorites;
+    private readonly ReviewService _reviews;
 
-    public CatalogController(AppDbContext db, FavoriteService favorites)
+    public CatalogController(AppDbContext db, FavoriteService favorites, ReviewService reviews)
     {
         _db = db;
         _favorites = favorites;
+        _reviews = reviews;
     }
 
     public async Task<IActionResult> Index(
@@ -98,6 +100,8 @@ public class CatalogController : Controller
             .OrderBy(x => x.Name)
             .ToListAsync();
 
+        await _reviews.FillRatingsAsync(products);
+
         ViewData["FavoriteIds"] = await GetFavoriteIdsAsync();
 
         return View(new CatalogViewModel
@@ -162,6 +166,8 @@ public class CatalogController : Controller
         var favoriteIds = await GetFavoriteIdsAsync();
         ViewData["FavoriteIds"] = favoriteIds;
         ViewData["IsFavorite"] = favoriteIds.Contains(product.Id);
+
+        await _reviews.FillRatingsAsync(related.Append(product));
 
         return View(new ProductDetailsViewModel
         {

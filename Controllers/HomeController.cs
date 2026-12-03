@@ -12,11 +12,13 @@ public class HomeController : Controller
 {
     private readonly AppDbContext _db;
     private readonly FavoriteService _favorites;
+    private readonly ReviewService _reviews;
 
-    public HomeController(AppDbContext db, FavoriteService favorites)
+    public HomeController(AppDbContext db, FavoriteService favorites, ReviewService reviews)
     {
         _db = db;
         _favorites = favorites;
+        _reviews = reviews;
     }
 
     public async Task<IActionResult> Index()
@@ -41,6 +43,8 @@ public class HomeController : Controller
             favoriteIds = await _favorites.GetProductIdsAsync(userId.Value);
         }
         ViewData["FavoriteIds"] = favoriteIds;
+
+        await _reviews.FillRatingsAsync(featured);
 
         return View(new HomeViewModel
         {

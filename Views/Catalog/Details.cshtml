@@ -30,6 +30,15 @@
         <h1 class="h2 mt-2 mb-2">@product.Name</h1>
         <p class="text-muted">@product.Description</p>
 
+        @if (product.ReviewCount > 0)
+        {
+            <div class="mb-2">
+                <span class="text-warning">★</span>
+                <span class="fw-semibold">@product.AverageRating.ToString("0.0")</span>
+                <span class="text-muted">/ 5 · отзывов: @product.ReviewCount</span>
+            </div>
+        }
+
         <div class="display-6 fw-bold text-success mb-2">
             @Format.Money(product.Price)
             <small class="fs-6 text-muted">/ @product.Unit</small>

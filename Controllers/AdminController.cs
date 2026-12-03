@@ -398,6 +398,52 @@ public class AdminController : Controller
         });
     }
 
+    public async Task<IActionResult> Reviews()
+    {
+        var reviews = await _db.Reviews
+            .AsNoTracking()
+            .Include(x => x.Product)
+            .Include(x => x.User)
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+
+        return View(new AdminReviewsViewModel { Reviews = reviews });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleReview(int id)
+    {
+        var review = await _db.Reviews.FindAsync(id);
+        if (review == null)
+        {
+            return NotFound();
+        }
+
+        review.IsHidden = !review.IsHidden;
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = review.IsHidden ? "Отзыв скрыт." : "Отзыв снова опубликован.";
+        return RedirectToAction(nameof(Reviews));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteReview(int id)
+    {
+        var review = await _db.Reviews.FindAsync(id);
+        if (review == null)
+        {
+            return NotFound();
+        }
+
+        _db.Reviews.Remove(review);
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = "Отзыв удалён.";
+        return RedirectToAction(nameof(Reviews));
+    }
+
     public async Task<IActionResult> OrderDetails(int id)
     {
         var order = await _db.Orders

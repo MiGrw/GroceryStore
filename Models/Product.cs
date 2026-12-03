@@ -41,4 +41,10 @@ public class Product
     public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
 
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
+
+    [NotMapped]
+    public double AverageRating { get; set; }
+
+    [NotMapped]
+    public int ReviewCount { get; set; }
 }
