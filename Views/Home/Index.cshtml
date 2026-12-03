@@ -3,19 +3,37 @@
     ViewData["Title"] = "Главная";
 }
 
-<h1 class="h3 mb-4">Магазин продуктов</h1>
+<div class="home-head">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
+        <div>
+            <span class="eyebrow">Свежие продукты</span>
+            <h1 class="fw-bold mb-1">Магазин продуктов</h1>
+            <p class="text-muted mb-0">Молоко, хлеб, овощи и всё необходимое — с доставкой по Владимиру.</p>
+        </div>
+        <form asp-controller="Catalog" asp-action="Index" method="get" class="home-search d-flex gap-2">
+            <input type="search" name="search" class="form-control" placeholder="Найти молоко, хлеб, яблоки..." />
+            <button type="submit" class="btn btn-success flex-shrink-0">Найти</button>
+        </form>
+    </div>
+</div>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h4 mb-0">Категории</h2>
     <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-success btn-sm">Весь каталог</a>
 </div>
 
-<div class="row g-2 mb-5">
+<div class="row g-3 mb-5">
     @foreach (var category in Model.Categories)
     {
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md-4 col-lg-3">
             <a asp-controller="Catalog" asp-action="Index" asp-route-categoryId="@category.Id"
-               class="btn btn-outline-success w-100 py-3">@category.Name</a>
+               class="category-tile">
+                <span class="category-tile-name">@category.Name</span>
+                @if (!string.IsNullOrWhiteSpace(category.Description))
+                {
+                    <span class="category-tile-desc">@category.Description</span>
+                }
+            </a>
         </div>
     }
 </div>
