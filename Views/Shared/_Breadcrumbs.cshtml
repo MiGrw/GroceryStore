@@ -1,0 +1,27 @@
+@model IReadOnlyList<BreadcrumbItem>
+
+@if (Model.Count > 0)
+{
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb mb-0">
+            @for (var index = 0; index < Model.Count; index++)
+            {
+                var item = Model[index];
+                var isLast = index == Model.Count - 1;
+
+                if (isLast)
+                {
+                    <li class="breadcrumb-item active" aria-current="page">@item.Title</li>
+                }
+                else if (!string.IsNullOrWhiteSpace(item.Url))
+                {
+                    <li class="breadcrumb-item"><a href="@item.Url">@item.Title</a></li>
+                }
+                else
+                {
+                    <li class="breadcrumb-item">@item.Title</li>
+                }
+            }
+        </ol>
+    </nav>
+}

@@ -1,4 +1,6 @@
 using GroceryStore.Data;
+using GroceryStore.Models;
+using GroceryStore.Services;
 using GroceryStore.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,10 +12,14 @@ public class CatalogController : Controller
     private const int PageSize = 12;
 
     private readonly AppDbContext _db;
+    private readonly FavoriteService _favorites;
+    private readonly ReviewService _reviews;
 
-    public CatalogController(AppDbContext db)
+    public CatalogController(AppDbContext db, FavoriteService favorites, ReviewService reviews)
     {
         _db = db;
+        _favorites = favorites;
+        _reviews = reviews;
     }
 
     public async Task<IActionResult> Index(
@@ -94,6 +100,10 @@ public class CatalogController : Controller
             .OrderBy(x => x.Name)
             .ToListAsync();
 
+        await _reviews.FillRatingsAsync(products);
+
+        ViewData["FavoriteIds"] = await GetFavoriteIdsAsync();
+
         return View(new CatalogViewModel
         {
             Products = products,
@@ -122,6 +132,29 @@ public class CatalogController : Controller
             return NotFound();
         }
 
+        var reviews = await _db.Reviews
+            .AsNoTracking()
+            .Include(x => x.User)
+            .Where(x => x.ProductId == product.Id && !x.IsHidden)
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+
+        var userId = User.GetUserId();
+        var isCustomer = User.IsInRole("Customer");
+        var hasReviewed = false;
+        var canReview = false;
+
+        if (isCustomer && userId.HasValue)
+        {
+            hasReviewed = await _db.Reviews
+                .AnyAsync(x => x.ProductId == product.Id && x.UserId == userId.Value);
+
+            canReview = !hasReviewed && await _db.Orders
+                .AnyAsync(x => x.UserId == userId.Value
+                    && x.Status == OrderStatus.Delivered
+                    && x.Items.Any(i => i.ProductId == product.Id));
+        }
+
         var related = await _db.Products
             .AsNoTracking()
             .Include(x => x.Category)
@@ -130,10 +163,30 @@ public class CatalogController : Controller
             .Take(4)
             .ToListAsync();
 
+        var favoriteIds = await GetFavoriteIdsAsync();
+        ViewData["FavoriteIds"] = favoriteIds;
+        ViewData["IsFavorite"] = favoriteIds.Contains(product.Id);
+
+        await _reviews.FillRatingsAsync(related.Append(product));
+
         return View(new ProductDetailsViewModel
         {
             Product = product,
-            Related = related
+            Related = related,
+            Reviews = reviews,
+            CanReview = canReview,
+            HasReviewed = hasReviewed
         });
+    }
+
+    private async Task<HashSet<int>> GetFavoriteIdsAsync()
+    {
+        var userId = User.GetUserId();
+        if (userId == null || !User.IsInRole("Customer"))
+        {
+            return new HashSet<int>();
+        }
+
+        return await _favorites.GetProductIdsAsync(userId.Value);
     }
 }

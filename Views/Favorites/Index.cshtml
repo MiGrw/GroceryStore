@@ -1,0 +1,40 @@
+@model IReadOnlyList<Product>
+@{
+    ViewData["Title"] = "Избранное";
+    var breadcrumbs = new List<BreadcrumbItem>
+    {
+        new() { Title = "Главная", Url = Url.Action("Index", "Home") },
+        new() { Title = "Избранное" }
+    };
+}
+
+<partial name="_Breadcrumbs" model="breadcrumbs" />
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Избранное</h1>
+        <p class="text-muted mb-0">Сохранённых товаров: <strong>@Model.Count</strong></p>
+    </div>
+    <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-success btn-sm">В каталог</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">
+        <div class="display-6 mb-2">♡</div>
+        <h2 class="h5">В избранном пока пусто</h2>
+        <p class="text-muted mb-3">Добавляйте товары сердечком в каталоге или на странице товара.</p>
+        <a asp-controller="Catalog" asp-action="Index" class="btn btn-success">Перейти в каталог</a>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var product in Model)
+        {
+            <div class="col-6 col-md-4 col-lg-3">
+                <partial name="_ProductCard" model="product" />
+            </div>
+        }
+    </div>
+}

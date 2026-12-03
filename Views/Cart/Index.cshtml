@@ -1,7 +1,14 @@
 @model CartViewModel
 @{
     ViewData["Title"] = "Корзина";
+    var breadcrumbs = new List<BreadcrumbItem>
+    {
+        new() { Title = "Главная", Url = Url.Action("Index", "Home") },
+        new() { Title = "Корзина" }
+    };
 }
+
+<partial name="_Breadcrumbs" model="breadcrumbs" />
 
 <h1 class="h3 mb-4">Корзина</h1>
 

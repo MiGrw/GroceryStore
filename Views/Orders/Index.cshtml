@@ -14,7 +14,15 @@
     {
         routeValues["status"] = Model.Status.Value.ToString();
     }
+
+    var breadcrumbs = new List<BreadcrumbItem>
+    {
+        new() { Title = "Главная", Url = Url.Action("Index", "Home") },
+        new() { Title = Model.IsAdmin ? "Все заказы" : "Мои заказы" }
+    };
 }
+
+<partial name="_Breadcrumbs" model="breadcrumbs" />
 
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
     <h1 class="h3 mb-0">@ViewData["Title"]</h1>

@@ -45,4 +45,7 @@ public class ProductDetailsViewModel
 {
     public Product Product { get; set; } = null!;
     public IReadOnlyList<Product> Related { get; set; } = [];
+    public IReadOnlyList<Review> Reviews { get; set; } = [];
+    public bool CanReview { get; set; }
+    public bool HasReviewed { get; set; }
 }

@@ -3,6 +3,16 @@
 @{
     ViewData["Title"] = "Каталог";
     var currentCategory = Model.Categories.FirstOrDefault(x => x.Id == Model.CategoryId);
+    var breadcrumbs = new List<BreadcrumbItem>
+    {
+        new() { Title = "Главная", Url = Url.Action("Index", "Home") },
+        new() { Title = "Каталог", Url = Url.Action("Index", "Catalog") }
+    };
+    if (currentCategory != null)
+    {
+        breadcrumbs.Add(new() { Title = currentCategory.Name });
+    }
+
     ProductSort? sortRoute = Model.Sort == ProductSort.Name ? null : Model.Sort;
     var searchRoute = string.IsNullOrWhiteSpace(Model.Search) ? null : Model.Search;
     var minPriceRoute = Model.MinPrice?.ToString("0.##", CultureInfo.InvariantCulture);
@@ -37,6 +47,8 @@
         routeValues["inStock"] = "true";
     }
 }
+
+<partial name="_Breadcrumbs" model="breadcrumbs" />
 
 <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
     <div>

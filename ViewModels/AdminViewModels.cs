@@ -40,6 +40,11 @@ public class AdminLowStockViewModel
     public IReadOnlyList<Product> Products { get; set; } = [];
 }
 
+public class AdminReviewsViewModel
+{
+    public IReadOnlyList<Review> Reviews { get; set; } = [];
+}
+
 public class AdminUsersViewModel
 {
     public IReadOnlyList<User> Users { get; set; } = [];

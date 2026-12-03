@@ -37,4 +37,14 @@ public class Product
     public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 
     public ICollection<StockReceipt> StockReceipts { get; set; } = new List<StockReceipt>();
+
+    public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
+
+    public ICollection<Review> Reviews { get; set; } = new List<Review>();
+
+    [NotMapped]
+    public double AverageRating { get; set; }
+
+    [NotMapped]
+    public int ReviewCount { get; set; }
 }

@@ -1,7 +1,15 @@
 @model SupplierCreateViewModel
 @{
     ViewData["Title"] = "Новая поставка";
+    var breadcrumbs = new List<BreadcrumbItem>
+    {
+        new() { Title = "Главная", Url = Url.Action("Index", "Home") },
+        new() { Title = "Поставки", Url = Url.Action("Index", "Supplier") },
+        new() { Title = "Новая поставка" }
+    };
 }
+
+<partial name="_Breadcrumbs" model="breadcrumbs" />
 
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
     <div>
