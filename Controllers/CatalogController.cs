@@ -1,4 +1,5 @@
 using GroceryStore.Data;
+using GroceryStore.Models;
 using GroceryStore.Services;
 using GroceryStore.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -127,6 +128,29 @@ public class CatalogController : Controller
             return NotFound();
         }
 
+        var reviews = await _db.Reviews
+            .AsNoTracking()
+            .Include(x => x.User)
+            .Where(x => x.ProductId == product.Id && !x.IsHidden)
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+
+        var userId = User.GetUserId();
+        var isCustomer = User.IsInRole("Customer");
+        var hasReviewed = false;
+        var canReview = false;
+
+        if (isCustomer && userId.HasValue)
+        {
+            hasReviewed = await _db.Reviews
+                .AnyAsync(x => x.ProductId == product.Id && x.UserId == userId.Value);
+
+            canReview = !hasReviewed && await _db.Orders
+                .AnyAsync(x => x.UserId == userId.Value
+                    && x.Status == OrderStatus.Delivered
+                    && x.Items.Any(i => i.ProductId == product.Id));
+        }
+
         var related = await _db.Products
             .AsNoTracking()
             .Include(x => x.Category)
@@ -142,7 +166,10 @@ public class CatalogController : Controller
         return View(new ProductDetailsViewModel
         {
             Product = product,
-            Related = related
+            Related = related,
+            Reviews = reviews,
+            CanReview = canReview,
+            HasReviewed = hasReviewed
         });
     }
 

@@ -42,4 +42,6 @@ public class User
     public ICollection<StockReceipt> StockReceipts { get; set; } = new List<StockReceipt>();
 
     public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
+
+    public ICollection<Review> Reviews { get; set; } = new List<Review>();
 }

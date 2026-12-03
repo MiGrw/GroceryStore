@@ -340,6 +340,44 @@ namespace GroceryStore.Migrations
                     b.ToTable("Products");
                 });
 
+            modelBuilder.Entity("GroceryStore.Models.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("UserId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("Reviews");
+                });
+
             modelBuilder.Entity("GroceryStore.Models.StockReceipt", b =>
                 {
                     b.Property<int>("Id")
@@ -548,6 +586,25 @@ namespace GroceryStore.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("GroceryStore.Models.Review", b =>
+                {
+                    b.HasOne("GroceryStore.Models.Product", "Product")
+                        .WithMany("Reviews")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GroceryStore.Models.User", "User")
+                        .WithMany("Reviews")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("GroceryStore.Models.StockReceipt", b =>
                 {
                     b.HasOne("GroceryStore.Models.Product", "Product")
@@ -594,6 +651,8 @@ namespace GroceryStore.Migrations
 
                     b.Navigation("OrderItems");
 
+                    b.Navigation("Reviews");
+
                     b.Navigation("StockReceipts");
                 });
 
@@ -604,6 +663,8 @@ namespace GroceryStore.Migrations
                     b.Navigation("Favorites");
 
                     b.Navigation("Orders");
+
+                    b.Navigation("Reviews");
 
                     b.Navigation("StockReceipts");
                 });
