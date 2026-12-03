@@ -3,6 +3,8 @@
     var isCustomer = User.IsInRole("Customer");
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var favoriteIds = ViewData["FavoriteIds"] as HashSet<int>;
+    var isFavorite = favoriteIds?.Contains(Model.Id) == true;
 }
 
 <div class="card product-card h-100">
@@ -29,6 +31,18 @@
                 }
                 <a asp-controller="Catalog" asp-action="Details" asp-route-id="@Model.Id"
                    class="btn btn-sm btn-outline-success">Подробнее</a>
+                @if (isCustomer)
+                {
+                    <form asp-controller="Favorites" asp-action="Toggle" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@Model.Id" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit" class="btn btn-sm @(isFavorite ? "btn-danger" : "btn-outline-danger")"
+                                title="@(isFavorite ? "Удалить из избранного" : "В избранное")">
+                            @(isFavorite ? "♥" : "♡")
+                        </button>
+                    </form>
+                }
             </div>
 
             @if (isCustomer)

@@ -19,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<StockReceipt> StockReceipts => Set<StockReceipt>();
+    public DbSet<Favorite> Favorites => Set<Favorite>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -129,6 +130,21 @@ public class AppDbContext : DbContext
             entity.Property(x => x.PurchasePrice).HasPrecision(18, 2);
             entity.HasIndex(x => x.SupplierId);
             entity.HasIndex(x => x.ProductId);
+        });
+
+        modelBuilder.Entity<Favorite>(entity =>
+        {
+            entity.HasIndex(x => new { x.UserId, x.ProductId }).IsUnique();
+
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.Favorites)
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.Product)
+                .WithMany(x => x.Favorites)
+                .HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Payment>(entity =>

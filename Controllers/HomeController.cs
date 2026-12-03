@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using GroceryStore.Data;
 using GroceryStore.Models;
+using GroceryStore.Services;
 using GroceryStore.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,10 +11,12 @@ namespace GroceryStore.Controllers;
 public class HomeController : Controller
 {
     private readonly AppDbContext _db;
+    private readonly FavoriteService _favorites;
 
-    public HomeController(AppDbContext db)
+    public HomeController(AppDbContext db, FavoriteService favorites)
     {
         _db = db;
+        _favorites = favorites;
     }
 
     public async Task<IActionResult> Index()
@@ -30,6 +33,14 @@ public class HomeController : Controller
             .OrderByDescending(x => x.Id)
             .Take(8)
             .ToListAsync();
+
+        var favoriteIds = new HashSet<int>();
+        var userId = User.GetUserId();
+        if (userId.HasValue && User.IsInRole("Customer"))
+        {
+            favoriteIds = await _favorites.GetProductIdsAsync(userId.Value);
+        }
+        ViewData["FavoriteIds"] = favoriteIds;
 
         return View(new HomeViewModel
         {

@@ -5,6 +5,7 @@
     var isCustomer = User.IsInRole("Customer");
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var isFavorite = ViewData["IsFavorite"] as bool? == true;
     var breadcrumbs = new List<BreadcrumbItem>
     {
         new() { Title = "Главная", Url = Url.Action("Index", "Home") },
@@ -55,6 +56,15 @@
                        class="form-control" disabled="@(product.StockQuantity <= 0)" />
                 <button type="submit" class="btn btn-success flex-shrink-0" disabled="@(product.StockQuantity <= 0)">
                     Добавить в корзину
+                </button>
+            </form>
+
+            <form asp-controller="Favorites" asp-action="Toggle" method="post" class="mb-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@product.Id" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" class="btn @(isFavorite ? "btn-outline-danger" : "btn-outline-secondary")">
+                    @(isFavorite ? "♥ В избранном" : "♡ В избранное")
                 </button>
             </form>
         }

@@ -1,4 +1,5 @@
 using GroceryStore.Data;
+using GroceryStore.Services;
 using GroceryStore.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,10 +11,12 @@ public class CatalogController : Controller
     private const int PageSize = 12;
 
     private readonly AppDbContext _db;
+    private readonly FavoriteService _favorites;
 
-    public CatalogController(AppDbContext db)
+    public CatalogController(AppDbContext db, FavoriteService favorites)
     {
         _db = db;
+        _favorites = favorites;
     }
 
     public async Task<IActionResult> Index(
@@ -94,6 +97,8 @@ public class CatalogController : Controller
             .OrderBy(x => x.Name)
             .ToListAsync();
 
+        ViewData["FavoriteIds"] = await GetFavoriteIdsAsync();
+
         return View(new CatalogViewModel
         {
             Products = products,
@@ -130,10 +135,25 @@ public class CatalogController : Controller
             .Take(4)
             .ToListAsync();
 
+        var favoriteIds = await GetFavoriteIdsAsync();
+        ViewData["FavoriteIds"] = favoriteIds;
+        ViewData["IsFavorite"] = favoriteIds.Contains(product.Id);
+
         return View(new ProductDetailsViewModel
         {
             Product = product,
             Related = related
         });
+    }
+
+    private async Task<HashSet<int>> GetFavoriteIdsAsync()
+    {
+        var userId = User.GetUserId();
+        if (userId == null || !User.IsInRole("Customer"))
+        {
+            return new HashSet<int>();
+        }
+
+        return await _favorites.GetProductIdsAsync(userId.Value);
     }
 }

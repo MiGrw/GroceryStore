@@ -93,6 +93,33 @@ namespace GroceryStore.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("GroceryStore.Models.Favorite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("UserId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("Favorites");
+                });
+
             modelBuilder.Entity("GroceryStore.Models.Order", b =>
                 {
                     b.Property<int>("Id")
@@ -432,6 +459,25 @@ namespace GroceryStore.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("GroceryStore.Models.Favorite", b =>
+                {
+                    b.HasOne("GroceryStore.Models.Product", "Product")
+                        .WithMany("Favorites")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GroceryStore.Models.User", "User")
+                        .WithMany("Favorites")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("GroceryStore.Models.Order", b =>
                 {
                     b.HasOne("GroceryStore.Models.User", "User")
@@ -544,6 +590,8 @@ namespace GroceryStore.Migrations
                 {
                     b.Navigation("CartItems");
 
+                    b.Navigation("Favorites");
+
                     b.Navigation("OrderItems");
 
                     b.Navigation("StockReceipts");
@@ -552,6 +600,8 @@ namespace GroceryStore.Migrations
             modelBuilder.Entity("GroceryStore.Models.User", b =>
                 {
                     b.Navigation("Cart");
+
+                    b.Navigation("Favorites");
 
                     b.Navigation("Orders");
 
