@@ -188,6 +188,55 @@ public class AccountController : Controller
     }
 
     [HttpGet]
+    [Authorize]
+    public IActionResult ChangePassword()
+    {
+        return View(new ChangePasswordViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    {
+        var userId = User.GetUserId();
+        if (userId == null)
+        {
+            return Challenge();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var user = await _db.Users.FindAsync(userId.Value);
+        if (user == null)
+        {
+            return NotFound();
+        }
+
+        var verification = _hasher.VerifyHashedPassword(user, user.PasswordHash, model.CurrentPassword);
+        if (verification == PasswordVerificationResult.Failed)
+        {
+            ModelState.AddModelError(nameof(model.CurrentPassword), "Текущий пароль указан неверно.");
+            return View(model);
+        }
+
+        if (model.CurrentPassword == model.NewPassword)
+        {
+            ModelState.AddModelError(nameof(model.NewPassword), "Новый пароль должен отличаться от текущего.");
+            return View(model);
+        }
+
+        user.PasswordHash = _hasher.HashPassword(user, model.NewPassword);
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = "Пароль изменён.";
+        return RedirectToAction(nameof(Profile));
+    }
+
+    [HttpGet]
     [AllowAnonymous]
     public IActionResult AccessDenied()
     {
