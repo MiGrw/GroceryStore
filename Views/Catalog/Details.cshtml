@@ -24,67 +24,117 @@
 
 <partial name="_Breadcrumbs" model="breadcrumbs" />
 
-<div class="row mb-5">
-    <div class="col-lg-8">
-        <span class="badge bg-light text-dark">@product.Category?.Name</span>
-        <h1 class="h2 mt-2 mb-2">@product.Name</h1>
-        <p class="text-muted">@product.Description</p>
+<div class="row g-4 mb-5">
+    <div class="col-lg-7">
+        <div class="card product-detail-card h-100">
+            <div class="card-body p-4 p-lg-5">
+                <span class="badge bg-light text-dark">@product.Category?.Name</span>
+                <h1 class="display-6 fw-bold mt-3 mb-2">@product.Name</h1>
+                <p class="text-muted">@product.Description</p>
 
-        @if (product.ReviewCount > 0)
-        {
-            <div class="mb-2">
-                <span class="text-warning">★</span>
-                <span class="fw-semibold">@product.AverageRating.ToString("0.0")</span>
-                <span class="text-muted">/ 5 · отзывов: @product.ReviewCount</span>
+                @if (product.ReviewCount > 0)
+                {
+                    <div class="mb-2">
+                        <span class="text-warning">★</span>
+                        <span class="fw-semibold">@product.AverageRating.ToString("0.0")</span>
+                        <span class="text-muted">/ 5 · отзывов: @product.ReviewCount</span>
+                    </div>
+                }
+
+                <hr class="my-4" />
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Категория</dt>
+                    <dd class="col-sm-8">@product.Category?.Name</dd>
+
+                    <dt class="col-sm-4">Единица</dt>
+                    <dd class="col-sm-8">@product.Unit</dd>
+
+                    <dt class="col-sm-4">Наличие</dt>
+                    <dd class="col-sm-8">
+                        @if (product.StockQuantity > 0)
+                        {
+                            <span class="badge bg-success">@product.StockQuantity @product.Unit</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Нет в наличии</span>
+                        }
+                    </dd>
+                </dl>
+
+                <div class="mt-4">
+                    <a asp-action="Index" class="btn btn-link px-0">← Вернуться в каталог</a>
+                </div>
             </div>
-        }
-
-        <div class="display-6 fw-bold text-success mb-2">
-            @Format.Money(product.Price)
-            <small class="fs-6 text-muted">/ @product.Unit</small>
         </div>
+    </div>
 
-        <p class="mb-4">
-            @if (product.StockQuantity > 0)
-            {
-                <span class="badge bg-success">В наличии: @product.StockQuantity @product.Unit</span>
-            }
-            else
-            {
-                <span class="badge bg-danger">Нет в наличии</span>
-            }
-        </p>
+    <div class="col-lg-5">
+        <div class="card summary-card">
+            <div class="card-body p-4">
+                <div class="text-muted small mb-1">Цена</div>
+                <div class="d-flex align-items-end gap-2 mb-3">
+                    <div class="display-6 fw-bold text-success">@Format.Money(product.Price)</div>
+                    <div class="text-muted mb-2">/ @product.Unit</div>
+                </div>
 
-        @if (isCustomer)
-        {
-            <form asp-controller="Cart" asp-action="Add" method="post" class="d-flex gap-2 mb-3" style="max-width: 360px;">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="productId" value="@product.Id" />
-                <input type="hidden" name="returnUrl" value="@returnUrl" />
-                <input type="number" name="quantity" value="1" min="1" max="@product.StockQuantity"
-                       class="form-control" disabled="@(product.StockQuantity <= 0)" />
-                <button type="submit" class="btn btn-success flex-shrink-0" disabled="@(product.StockQuantity <= 0)">
-                    Добавить в корзину
-                </button>
-            </form>
+                <div class="mb-3">
+                    @if (product.StockQuantity > 0)
+                    {
+                        <span class="badge bg-success">В наличии: @product.StockQuantity @product.Unit</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Нет в наличии</span>
+                    }
+                </div>
 
-            <form asp-controller="Favorites" asp-action="Toggle" method="post" class="mb-3">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="productId" value="@product.Id" />
-                <input type="hidden" name="returnUrl" value="@returnUrl" />
-                <button type="submit" class="btn @(isFavorite ? "btn-outline-danger" : "btn-outline-secondary")">
-                    @(isFavorite ? "♥ В избранном" : "♡ В избранное")
-                </button>
-            </form>
-        }
-        else if (!isAuthenticated)
-        {
-            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl"
-               class="btn btn-success mb-3">Войти, чтобы купить</a>
-        }
+                @if (isCustomer)
+                {
+                    <form asp-controller="Cart" asp-action="Add" method="post" class="d-flex gap-2 mb-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@product.Id" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <input type="number" name="quantity" value="1" min="1" max="@product.StockQuantity"
+                               class="form-control" disabled="@(product.StockQuantity <= 0)" />
+                        <button type="submit" class="btn btn-success flex-shrink-0" disabled="@(product.StockQuantity <= 0)">
+                            В корзину
+                        </button>
+                    </form>
 
-        <div>
-            <a asp-action="Index" class="btn btn-link px-0">← Вернуться в каталог</a>
+                    <form asp-controller="Favorites" asp-action="Toggle" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@product.Id" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit" class="btn w-100 @(isFavorite ? "btn-outline-danger" : "btn-outline-secondary")">
+                            @(isFavorite ? "♥ В избранном" : "♡ В избранное")
+                        </button>
+                    </form>
+                }
+                else if (!isAuthenticated)
+                {
+                    <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl"
+                       class="btn btn-success w-100">Войти, чтобы купить</a>
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">Покупка доступна покупателям.</p>
+                }
+
+                <hr class="my-4" />
+
+                <div class="small text-muted">
+                    <div class="d-flex justify-content-between gap-3">
+                        <span>Доставка</span>
+                        <span class="text-end">по Владимиру</span>
+                    </div>
+                    <div class="d-flex justify-content-between gap-3 mt-1">
+                        <span>Оплата</span>
+                        <span class="text-end">картой или при получении</span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
