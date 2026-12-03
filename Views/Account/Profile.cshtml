@@ -1,7 +1,14 @@
 @model ProfileViewModel
 @{
     ViewData["Title"] = "Профиль";
+    var breadcrumbs = new List<BreadcrumbItem>
+    {
+        new() { Title = "Главная", Url = Url.Action("Index", "Home") },
+        new() { Title = "Профиль" }
+    };
 }
+
+<partial name="_Breadcrumbs" model="breadcrumbs" />
 
 <div class="auth-card card">
     <div class="card-body p-4">

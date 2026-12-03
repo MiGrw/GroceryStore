@@ -5,21 +5,23 @@
     var isCustomer = User.IsInRole("Customer");
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var breadcrumbs = new List<BreadcrumbItem>
+    {
+        new() { Title = "Главная", Url = Url.Action("Index", "Home") },
+        new() { Title = "Каталог", Url = Url.Action("Index", "Catalog") }
+    };
+    if (product.Category != null)
+    {
+        breadcrumbs.Add(new()
+        {
+            Title = product.Category.Name,
+            Url = Url.Action("Index", "Catalog", new { categoryId = product.CategoryId })
+        });
+    }
+    breadcrumbs.Add(new() { Title = product.Name });
 }
 
-<nav aria-label="breadcrumb" class="mb-3">
-    <ol class="breadcrumb mb-0">
-        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Главная</a></li>
-        <li class="breadcrumb-item"><a asp-action="Index">Каталог</a></li>
-        @if (product.Category != null)
-        {
-            <li class="breadcrumb-item">
-                <a asp-action="Index" asp-route-categoryId="@product.CategoryId">@product.Category.Name</a>
-            </li>
-        }
-        <li class="breadcrumb-item active" aria-current="page">@product.Name</li>
-    </ol>
-</nav>
+<partial name="_Breadcrumbs" model="breadcrumbs" />
 
 <div class="row mb-5">
     <div class="col-lg-8">

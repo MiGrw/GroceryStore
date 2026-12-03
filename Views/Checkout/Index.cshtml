@@ -1,7 +1,15 @@
 @model CheckoutViewModel
 @{
     ViewData["Title"] = "Оформление заказа";
+    var breadcrumbs = new List<BreadcrumbItem>
+    {
+        new() { Title = "Главная", Url = Url.Action("Index", "Home") },
+        new() { Title = "Корзина", Url = Url.Action("Index", "Cart") },
+        new() { Title = "Оформление заказа" }
+    };
 }
+
+<partial name="_Breadcrumbs" model="breadcrumbs" />
 
 <h1 class="h3 mb-4">Оформление заказа</h1>
 
