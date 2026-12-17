@@ -56,6 +56,22 @@ public class HomeController : Controller
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
+        Response.StatusCode = 500;
+        ViewBag.ErrorCode = 500;
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
+
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult ErrorStatus(int code)
+    {
+        Response.StatusCode = code;
+
+        if (code == 404)
+        {
+            return View("NotFound");
+        }
+
+        ViewBag.ErrorCode = code;
+        return View("Error", new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }

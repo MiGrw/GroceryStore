@@ -81,9 +81,11 @@ CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("ru-RU");
 
 var app = builder.Build();
 
+app.UseExceptionHandler("/Home/Error");
+app.UseStatusCodePagesWithReExecute("/Home/ErrorStatus", "?code={0}");
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
     app.UseHttpsRedirection();
 }
