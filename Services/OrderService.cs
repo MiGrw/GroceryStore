@@ -169,8 +169,14 @@ public class OrderService
             await ReturnStockAsync(order);
         }
 
-        if (nextStatus == OrderStatus.Delivered
-            && order.PaymentMethod == PaymentMethod.CashOnDelivery
+        if (nextStatus == OrderStatus.Cancelled && order.Payment != null)
+        {
+            order.Payment.Status = order.Payment.Status == PaymentStatus.Paid
+                ? PaymentStatus.Refunded
+                : PaymentStatus.Failed;
+        }
+        else if ((nextStatus == OrderStatus.Paid
+                || (nextStatus == OrderStatus.Delivered && order.PaymentMethod == PaymentMethod.CashOnDelivery))
             && order.Payment != null
             && order.Payment.Status == PaymentStatus.Pending)
         {

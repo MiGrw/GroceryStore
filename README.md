@@ -51,6 +51,14 @@ Server=.\SQLEXPRESS;Database=GroceryStoreDb;Trusted_Connection=True;TrustServerC
 Миграции применяются автоматически при старте (`Database.MigrateAsync`),
 затем выполняется заполнение демо-данными (`DbSeeder`).
 
+## Тесты
+
+```powershell
+dotnet test tests\GroceryStore.Tests\GroceryStore.Tests.csproj
+```
+
+Тесты написаны на xUnit и используют SQLite in-memory — SQL Server для их запуска не нужен.
+
 ### Ручное управление базой
 
 ```powershell
@@ -76,6 +84,7 @@ GroceryStore/
 ├── Services/           CartService, OrderService, OrderStatusFlow, FavoriteService, ReviewService, ClaimsPrincipalExtensions
 ├── ViewModels/         модели форм и списков
 ├── Views/              Razor-представления (RU)
+├── tests/              xUnit-тесты (GroceryStore.Tests)
 └── wwwroot/            CSS, JS, библиотеки Bootstrap и jQuery
 ```
 
