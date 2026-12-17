@@ -79,6 +79,29 @@ public static class TestData
         return cart;
     }
 
+    public static async Task<Review> AddReviewAsync(
+        AppDbContext db,
+        Product product,
+        User user,
+        int rating,
+        string text = "Тестовый отзыв",
+        bool isHidden = false)
+    {
+        var review = new Review
+        {
+            ProductId = product.Id,
+            UserId = user.Id,
+            Rating = rating,
+            Text = text,
+            CreatedAt = DateTime.Now,
+            IsHidden = isHidden
+        };
+
+        db.Reviews.Add(review);
+        await db.SaveChangesAsync();
+        return review;
+    }
+
     public static CheckoutViewModel Checkout(PaymentMethod method = PaymentMethod.CashOnDelivery)
     {
         return new CheckoutViewModel
