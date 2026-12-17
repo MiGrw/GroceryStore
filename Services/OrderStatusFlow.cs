@@ -27,4 +27,9 @@ public static class OrderStatusFlow
             .Where(status => status != from && CanTransition(from, status))
             .ToList();
     }
+
+    public static bool CanCancel(OrderStatus from)
+    {
+        return from != OrderStatus.Cancelled && CanTransition(from, OrderStatus.Cancelled);
+    }
 }

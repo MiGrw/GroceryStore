@@ -115,7 +115,7 @@ public class OrderService
             return (false, "Нет доступа к этому заказу.");
         }
 
-        if (order.Status is OrderStatus.Delivered or OrderStatus.Cancelled)
+        if (!OrderStatusFlow.CanCancel(order.Status))
         {
             return (false, "Этот заказ уже нельзя отменить.");
         }
