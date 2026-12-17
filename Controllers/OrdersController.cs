@@ -86,6 +86,7 @@ public class OrdersController : Controller
             .Include(x => x.Items)
             .Include(x => x.StatusHistory)
             .ThenInclude(x => x.ChangedByUser)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (order == null)

@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Security.Claims;
 using GroceryStore.Data;
 using GroceryStore.Models;
 using GroceryStore.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +31,47 @@ builder.Services
         options.ExpireTimeSpan = TimeSpan.FromDays(7);
         options.SlidingExpiration = true;
         options.Cookie.Name = "GroceryStore.Auth";
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnValidatePrincipal = async context =>
+            {
+                var userIdValue = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdValue, out var userId))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    return;
+                }
+
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var user = await db.Users
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Id == userId);
+
+                if (user == null || !user.IsActive)
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    return;
+                }
+
+                var currentRole = context.Principal?.FindFirstValue(ClaimTypes.Role);
+                var currentName = context.Principal?.FindFirstValue(ClaimTypes.Name);
+                var currentDisplayName = context.Principal?.FindFirstValue(UserClaims.DisplayName);
+
+                if (currentRole != user.Role.ToString()
+                    || currentName != user.Email
+                    || currentDisplayName != user.FullName)
+                {
+                    var identity = new ClaimsIdentity(
+                        UserClaims.Create(user),
+                        CookieAuthenticationDefaults.AuthenticationScheme);
+
+                    context.ReplacePrincipal(new ClaimsPrincipal(identity));
+                    context.ShouldRenew = true;
+                }
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -38,9 +81,11 @@ CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("ru-RU");
 
 var app = builder.Build();
 
+app.UseExceptionHandler("/Home/Error");
+app.UseStatusCodePagesWithReExecute("/Home/ErrorStatus", "?code={0}");
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
     app.UseHttpsRedirection();
 }
